@@ -3,12 +3,12 @@ package com.wayfinder.app
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import com.github.takahirom.roborazzi.captureRoboImage
 import com.wayfinder.designsystem.ThemeId
 import com.wayfinder.designsystem.WayfinderTheme
 import com.wayfinder.feature.auth.AuthMode
 import com.wayfinder.feature.auth.AuthScreen
 import com.wayfinder.feature.auth.AuthUiState
-import io.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
