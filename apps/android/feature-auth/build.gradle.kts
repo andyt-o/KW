@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.waytogether.feature.auth"
+    namespace = "com.wayfinder.feature.auth"
     compileSdk = 36
 
     defaultConfig {

@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.waytogether.designsystem"
+    namespace = "com.wayfinder.designsystem"
     compileSdk = 36
 
     defaultConfig {

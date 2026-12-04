@@ -8,11 +8,11 @@ plugins {
 }
 
 android {
-    namespace = "com.waytogether.app"
+    namespace = "com.wayfinder.app"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.waytogether.app"
+        applicationId = "com.wayfinder.app"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
@@ -48,7 +48,7 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons.core)
     implementation(libs.compose.material3.adaptive)
-    implementation(libs.compose.material3.window.size.class)
+    implementation(libs.compose.material3.window.sizes)
     implementation(libs.compose.material3.adaptive.navigation.suite)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation.compose)

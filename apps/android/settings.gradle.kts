@@ -1,4 +1,4 @@
-// Gradle settings for the WayTogether Android client; declares the app, core, and feature modules.
+// Gradle settings for the Wayfinder Android client; declares the app, core, and feature modules.
 pluginManagement {
     repositories {
         google()
@@ -15,7 +15,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "WayTogether"
+rootProject.name = "Wayfinder"
 
 include(
     ":app",

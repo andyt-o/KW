@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.waytogether.feature.plan"
+    namespace = "com.wayfinder.feature.plan"
     compileSdk = 36
 
     defaultConfig {

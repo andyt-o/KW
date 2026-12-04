@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.waytogether.feature.mapview"
+    namespace = "com.wayfinder.feature.mapview"
     compileSdk = 36
 
     defaultConfig {

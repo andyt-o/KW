@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- User-facing strings for the sign-in and sign-up screens. -->
 <resources>
-    <string name="auth_title">Sign in to WayTogether</string>
+    <string name="auth_title">Sign in to Wayfinder</string>
     <string name="auth_sign_in_tab">Sign in</string>
     <string name="auth_sign_up_tab">Sign up</string>
     <string name="auth_sign_in">Sign in</string>

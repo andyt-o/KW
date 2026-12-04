@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.waytogether.network"
+    namespace = "com.wayfinder.network"
     compileSdk = 36
 
     defaultConfig {
@@ -15,7 +15,7 @@ android {
         buildConfigField(
             "String",
             "API_BASE_URL",
-            "\"${providers.gradleProperty("waytogether.apiBaseUrl").getOrElse("https://api.example.com/v1")}\"",
+            "\"${providers.gradleProperty("wayfinder.apiBaseUrl").getOrElse("https://api.example.com/v1")}\"",
         )
     }
 
