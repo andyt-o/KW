@@ -1,6 +1,6 @@
 // Scripted WayfinderAPI double used by the app view-model tests.
 import Foundation
-import WayfinderCore
+@testable import WayfinderCore
 
 final class FakeAPI: WayfinderAPI, @unchecked Sendable {
     var signInResult: Result<CurrentUser, Error> = .failure(WayfinderError.transport)
