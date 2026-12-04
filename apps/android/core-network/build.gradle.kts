@@ -10,7 +10,7 @@ android {
     namespace = "com.wayfinder.network"
     compileSdk {
         version = release(37) {
-            minorApiLevel = 0
+            minorApiLevel = 1
         }
     }
 

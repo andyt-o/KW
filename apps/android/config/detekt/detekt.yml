@@ -24,5 +24,6 @@ complexity:
   TooManyFunctions:
     active: true
     thresholdInFiles: 20
+    thresholdInClasses: 15
     thresholdInInterfaces: 15
     excludes: ['**/test/**']

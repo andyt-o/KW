@@ -11,7 +11,7 @@ android {
     namespace = "com.wayfinder.app"
     compileSdk {
         version = release(37) {
-            minorApiLevel = 0
+            minorApiLevel = 1
         }
     }
 
