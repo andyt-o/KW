@@ -15,7 +15,7 @@ public struct GlassSurface<S: Shape>: ViewModifier {
     public func body(content: Content) -> some View {
         if reduceTransparency || contrast == .increased {
             content.background(palette.surface, in: shape)
-        } else if #available(iOS 26, *) {
+        } else if #available(iOS 26, macOS 26, *) {
             content.glassEffect(.regular, in: shape)
         } else {
             content.background(.ultraThinMaterial, in: shape)
