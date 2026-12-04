@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/audit-entry.json",
+  "$id": "https://wayfinder.example/schemas/audit-entry.json",
   "title": "AuditEntry",
   "description": "A snapshot-level event on a map (24.10.1, 24.10.4). actor is masked after anonymisation (24.10.3): actorUserId is null and actorLabel holds the masked label.",
   "type": "object",

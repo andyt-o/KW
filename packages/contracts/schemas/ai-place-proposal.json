@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/ai-place-proposal.json",
+  "$id": "https://wayfinder.example/schemas/ai-place-proposal.json",
   "title": "AIPlaceProposal",
   "description": "A place the agent suggests adding to a map as a stop (requirements 9.1, 9.4). verified is true only when a provider or geocoder lookup in the same run confirmed the place. Search results are suggestions, not facts (docs/ai-security.md). providerRef is opaque, is for the backend's own verification, and the backend never forwards it to clients (requirements 6.4). Internal to the AI service contract.",
   "type": "object",

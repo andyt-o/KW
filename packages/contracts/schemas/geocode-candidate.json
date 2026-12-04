@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/geocode-candidate.json",
+  "$id": "https://wayfinder.example/schemas/geocode-candidate.json",
   "title": "GeocodeCandidate",
   "description": "A search result. candidateToken is opaque and short-lived. The client sends it to POST /places, so the client never sends its own coordinates for a place (requirements 6.2, 6.3).",
   "type": "object",

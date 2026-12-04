@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/ownership-offer.json",
+  "$id": "https://wayfinder.example/schemas/ownership-offer.json",
   "title": "OwnershipOffer",
   "description": "A map offered to a user (24.13). Position 1 is the owner's chosen recipient. Later positions follow the editor list.",
   "type": "object",

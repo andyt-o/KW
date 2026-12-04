@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/error.json",
+  "$id": "https://wayfinder.example/schemas/error.json",
   "title": "Error",
-  "description": "Shared error envelope returned by every WayTogether API error response.",
+  "description": "Shared error envelope returned by every Wayfinder API error response.",
   "type": "object",
   "required": ["error"],
   "additionalProperties": false,

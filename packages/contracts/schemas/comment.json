@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/comment.json",
+  "$id": "https://wayfinder.example/schemas/comment.json",
   "title": "Comment",
   "description": "A comment on a public map (24.21.4). Separate from the member chat. author is null once the author is anonymised. hidden comments are returned only to members with canModerate.",
   "type": "object",

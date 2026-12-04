@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wayfinder.example/schemas/share-view.json",
+  "title": "ShareView",
+  "description": "Read-only plan data for a share link (requirements 18.8.2, 18.9.1, 24.29.5 to 24.29.7). Carries no member ids, emails, usernames, roles, or permissions. Map items carry no author (24.18.1), so no stop, route, or plan text names its writer. Members appear only as display labels.",
+  "type": "object",
+  "required": ["map", "expiresAt", "generatedAt", "members", "stops", "routeOptions", "plan"],
+  "additionalProperties": false,
+  "properties": {
+    "map": {
+      "type": "object",
+      "required": ["id", "name", "defaultTheme"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "defaultTheme": { "type": "string", "enum": ["notebook", "professional"] }
+      }
+    },
+    "expiresAt": { "type": "string", "format": "date-time", "description": "When this share link stops working." },
+    "generatedAt": { "type": "string", "format": "date-time", "description": "When the backend built this view." },
+    "members": {
+      "type": "array",
+      "description": "Display labels of current members, in join order. Each label is the name shown on the map: display name, masked label (24.2.3), or Guest N (24.16.3). No ids.",
+      "items": {
+        "type": "object",
+        "required": ["label"],
+        "additionalProperties": false,
+        "properties": {
+          "label": { "type": "string", "minLength": 1, "maxLength": 120 }
+        }
+      }
+    },
+    "stops": {
+      "type": "array",
+      "description": "All stops on the map. Dated stops are in date order, undated stops follow (5.5).",
+      "items": { "$ref": "stop.json" }
+    },
+    "routeOptions": {
+      "type": "array",
+      "description": "All route options on the map, with their preferred flag (7.4).",
+      "items": { "$ref": "route-option.json" }
+    },
+    "plan": {
+      "type": "object",
+      "required": ["format", "doc", "updatedAt"],
+      "additionalProperties": false,
+      "properties": {
+        "format": { "const": "prosemirror-json", "description": "The backend converts the stored Yjs document to ProseMirror JSON at request time (24.29.6)." },
+        "doc": {
+          "type": ["object", "null"],
+          "description": "ProseMirror document node. Only node types and marks in prosemirror-schema-basic appear. Null when the plan is empty."
+        },
+        "updatedAt": { "type": ["string", "null"], "format": "date-time", "description": "Last plan change, or null when the plan is empty." }
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wayfinder.example/schemas/share-link.json",
+  "title": "ShareLink",
+  "description": "A read-only link to one map (requirements 18.8, 24.29.1 to 24.29.4). The link token is never stored or listed. It appears once, in CreatedShareLink. status is derived: revoked when revokedAt is set, expired when expiresAt has passed, and active otherwise.",
+  "type": "object",
+  "required": ["id", "mapId", "label", "status", "createdAt", "expiresAt", "revokedAt"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "mapId": { "type": "string", "format": "uuid" },
+    "label": { "type": ["string", "null"], "maxLength": 80, "description": "Optional owner note, for example Family group. Not shown to viewers." },
+    "status": { "type": "string", "enum": ["active", "expired", "revoked"] },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "expiresAt": { "type": "string", "format": "date-time", "description": "Required. Default 7 days after creation, at most 30 days (24.29.3)." },
+    "revokedAt": { "type": ["string", "null"], "format": "date-time" }
+  }
+}

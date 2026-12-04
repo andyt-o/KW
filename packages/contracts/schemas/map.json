@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/map.json",
+  "$id": "https://wayfinder.example/schemas/map.json",
   "title": "Map",
   "description": "A map as the caller sees it. role is the caller's role, or null for a non-member reading a public map (24.21.3). Storage values count everything listed in 24.9.1 against storageQuotaBytes. Non-members reading a public map do not receive storageBytesUsed or storageQuotaBytes, so both are omitted (24.22.12).",
   "type": "object",
@@ -42,7 +42,7 @@
     },
     "showcased": {
       "type": "boolean",
-      "description": "Set by WayTogether staff only (24.21.2)."
+      "description": "Set by Wayfinder staff only (24.21.2)."
     },
     "defaultTheme": {
       "type": "string",

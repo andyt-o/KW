@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/poll.json",
+  "$id": "https://wayfinder.example/schemas/poll.json",
   "title": "Poll",
   "description": "A poll with tallies (requirements 18.2). Counts only: voter identities are never listed. Every member can vote (24.17.4). An option with empty roleIds is open to every member (24.17.5). guestAllowed follows 24.4.7.",
   "type": "object",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/join-request.json",
+  "$id": "https://wayfinder.example/schemas/join-request.json",
   "title": "JoinRequest",
   "description": "A request to join through an invitation that needs approval (24.5.2, 24.5.3). Expires on the invitation expiry date.",
   "type": "object",

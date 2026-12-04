@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/preferences.json",
+  "$id": "https://wayfinder.example/schemas/preferences.json",
   "title": "Preferences",
   "description": "Per-user appearance, plan, map, motion, and language settings (styling.md section 3). Stored on the backend once the user signs in. Holds no personal data beyond these settings.",
   "type": "object",
@@ -9,7 +9,8 @@
     "planFormat", "annotationStyle", "showStickers", "defaultAnnotationColor",
     "mapStyleId", "showMapLabels", "routeLineStyle",
     "reducedMotion", "highContrast", "focusRing",
-    "locale", "timeFormat", "dateOrder", "units"
+    "locale", "timeFormat", "dateOrder", "units",
+    "mapMode", "respectDeviceDataSaver"
   ],
   "additionalProperties": false,
   "properties": {
@@ -30,9 +31,11 @@
     "reducedMotion": { "type": "string", "enum": ["on", "off", "system"], "description": "Styling 3.15." },
     "highContrast": { "type": "boolean", "description": "Styling 3.16." },
     "focusRing": { "type": "string", "enum": ["default", "thick"], "description": "Styling 3.17." },
-    "locale": { "type": "string", "description": "BCP 47 tag from the message catalog (requirements 16.4, 25)." },
+    "locale": { "type": "string", "description": "system, or a BCP 47 tag of one of the 13 web locales (requirements 24.28.1, 24.28.8, and 24.28.12). system follows the device language list. The schema does not restrict the value; the client resolves unsupported tags to en." },
     "timeFormat": { "type": "string", "enum": ["12h", "24h"], "description": "Styling 3.19." },
     "dateOrder": { "type": "string", "enum": ["day_first", "month_first"], "description": "Styling 3.19." },
-    "units": { "type": "string", "enum": ["metric", "imperial"], "description": "Styling 3.20." }
+    "units": { "type": "string", "enum": ["metric", "imperial"], "description": "Styling 3.20." },
+    "mapMode": { "type": "string", "enum": ["standard", "dataSaver"], "description": "Map rendering (requirements 24.29.8). standard uses MapLibre with map tiles. dataSaver draws a static SVG map with no tile requests (24.29.9). Default standard." },
+    "respectDeviceDataSaver": { "type": "boolean", "description": "When true and the browser reports navigator.connection.saveData, the map uses dataSaver even if mapMode is standard (24.29.8). Default true." }
   }
 }

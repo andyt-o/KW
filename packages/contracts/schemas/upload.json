@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/upload.json",
+  "$id": "https://wayfinder.example/schemas/upload.json",
   "title": "Upload",
   "description": "An image stored on a map. Images are stored as uploaded, without resizing (24.24.8). Map items carry no uploader (24.18.1).",
   "type": "object",

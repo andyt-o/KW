@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/permissions.json",
+  "$id": "https://wayfinder.example/schemas/permissions.json",
   "title": "MapPermissions",
   "description": "The twelve permission flags of a map role (map_roles, schema-plan). All flags are required in every role. Every member can vote, so there is no vote flag (24.17.4). Each canEdit* flag also allows deleting items in its area, and deleted items go to trash (24.22.2).",
   "type": "object",

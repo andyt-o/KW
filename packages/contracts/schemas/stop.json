@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/stop.json",
+  "$id": "https://wayfinder.example/schemas/stop.json",
   "title": "Stop",
   "description": "A place in the plan with an optional date and time (requirements 5.4, 5.5). Stops carry no author (24.18.1). place is embedded when the stop has one.",
   "type": "object",

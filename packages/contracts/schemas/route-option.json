@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/route-option.json",
+  "$id": "https://wayfinder.example/schemas/route-option.json",
   "title": "RouteOption",
   "description": "A travel option between two stops on one map (requirements 7.1 to 7.4). status is ok when the provider returned an estimate, and no_estimate for bus, train, and plane (requirements 7.6, 18.14.3). With no_estimate, durationSeconds, distanceMeters, and geometry are null. geometry is GeoJSON LineString in [longitude, latitude] order, and is null when the provider gives no line. The provider name is not returned.",
   "type": "object",

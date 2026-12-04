@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/promotion.json",
+  "$id": "https://wayfinder.example/schemas/promotion.json",
   "title": "Promotion",
   "description": "An offer linked to a place, with validity dates and the source that produced it (requirements 8.1 to 8.5).",
   "type": "object",

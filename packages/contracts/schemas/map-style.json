@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/map-style.json",
+  "$id": "https://wayfinder.example/schemas/map-style.json",
   "title": "MapStyle",
   "description": "A base map style the backend lists (styling 3.12). styleUrl never contains a provider key.",
   "type": "object",

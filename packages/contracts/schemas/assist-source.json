@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/assist-source.json",
+  "$id": "https://wayfinder.example/schemas/assist-source.json",
   "title": "AssistSource",
   "description": "A web source behind an agent suggestion (requirements 9.4, 8.5). excerpt is untrusted text from the web. Clients show it as plain text and never act on it.",
   "type": "object",

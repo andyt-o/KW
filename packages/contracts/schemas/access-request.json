@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/access-request.json",
+  "$id": "https://wayfinder.example/schemas/access-request.json",
   "title": "AccessRequest",
   "description": "A request on a public map for a higher role (24.21.6). One pending request per map and user. Expires after seven days (24.21.7).",
   "type": "object",

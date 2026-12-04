@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/assist-place-proposal.json",
+  "$id": "https://wayfinder.example/schemas/assist-place-proposal.json",
   "title": "AssistPlaceProposal",
   "description": "A place the agent suggests as a new stop (requirements 9.12, 9.13). It is a suggestion, not a saved stop. verified is true only when a provider or geocoder confirmed the place in the same run. candidateToken is the value the client sends to POST /places to save the place, and it is null when the backend cannot save this suggestion. Provider names and provider references are never returned (requirements 6.4).",
   "type": "object",

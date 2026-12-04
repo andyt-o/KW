@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/user.json",
+  "$id": "https://wayfinder.example/schemas/user.json",
   "title": "User",
   "description": "A user as other members see it. Guests have no username. A private profile is masked (24.2.3), so its username and icon are null and its label is a generated name.",
   "type": "object",

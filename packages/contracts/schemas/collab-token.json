@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/collab-token.json",
+  "$id": "https://wayfinder.example/schemas/collab-token.json",
   "title": "CollabToken",
   "description": "Credentials for the Yjs collaboration WebSocket (Hocuspocus). documentName is map:{mapId} and holds the plan text only (24.22.6). readOnly is true when the caller's role lacks canEditPlan, and the server rejects writes from that token (requirements 4.5).",
   "type": "object",

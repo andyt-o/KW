@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/me.json",
+  "$id": "https://wayfinder.example/schemas/me.json",
   "title": "Me",
   "description": "The caller's own profile. Returned to account holders and to guests holding a map access token (24.16.6).",
   "type": "object",

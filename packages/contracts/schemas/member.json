@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/member.json",
+  "$id": "https://wayfinder.example/schemas/member.json",
   "title": "Member",
   "description": "One identity on a map. Guests appear as Guest N. Accounts appear with their display name, or a masked label when the profile is private (24.2.3).",
   "type": "object",

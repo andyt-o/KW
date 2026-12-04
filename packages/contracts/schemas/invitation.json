@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/invitation.json",
+  "$id": "https://wayfinder.example/schemas/invitation.json",
   "title": "Invitation",
   "description": "An invite link for one map and one role (24.5). The token itself is returned only once, when the link is created, as part of CreatedInvitation.",
   "type": "object",

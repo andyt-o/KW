@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/assist-promotion-suggestion.json",
+  "$id": "https://wayfinder.example/schemas/assist-promotion-suggestion.json",
   "title": "AssistPromotionSuggestion",
   "description": "An offer the agent found for a place (requirements 8.1, 8.3, 8.5, 9.4). It is not stored. Field names follow schemas/promotion.json where they overlap. sourceType llm_search means the offer came from web search and is unverified (requirements 9.6).",
   "type": "object",

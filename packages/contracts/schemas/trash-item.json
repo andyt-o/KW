@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/trash-item.json",
+  "$id": "https://wayfinder.example/schemas/trash-item.json",
   "title": "TrashItem",
   "description": "A removed or deleted item waiting for its purge date (24.7). Deletions never skip trash except through an explicit permanent delete.",
   "type": "object",

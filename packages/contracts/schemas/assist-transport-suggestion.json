@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/assist-transport-suggestion.json",
+  "$id": "https://wayfinder.example/schemas/assist-transport-suggestion.json",
   "title": "AssistTransportSuggestion",
   "description": "A travel option the agent suggests between two places (requirements 7.1 to 7.4, 9.12). mode and the duration and distance units match schemas/route-option.json. The places are named, not identified by stop ID, because the suggestion does not reference stops. durationSeconds and distanceMeters are null when the agent has no estimate. It is not stored.",
   "type": "object",

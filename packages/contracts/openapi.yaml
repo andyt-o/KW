@@ -1,13 +1,13 @@
-# WayTogether HTTP contract (release 1, web client). OpenAPI 3.1, source of truth for apps/web and services/backend.
+# Wayfinder HTTP contract (release 1, web client). OpenAPI 3.1, source of truth for apps/web and services/backend.
 openapi: 3.1.0
 info:
-  title: WayTogether API
-  version: 1.0.0
+  title: Wayfinder API
+  version: 1.1.0
   description: >-
-    Release 1 HTTP contract for the Svelte web client. Requirements draft 7 (sections 24.16 to 24.24 win over older text). The word trip in older text is now map.
+    Release 1 HTTP contract for the Svelte web client. Requirements draft 11 (sections 24.16 to 24.29 win over older text). The word trip in older text is now map. Version 1.1.0 adds share links, a public share view, and free promotions for every caller (requirements 24.29). It is additive, so clients on 1.0.0 keep working.
     Collaboration (Yjs over Hocuspocus) runs over WebSocket and is not listed here; this contract only issues its token (POST /maps/{mapId}/collab-tokens).
-    Authentication: account holders use the waytogether_session cookie. Guests use the waytogether_map_access cookie, which is bound to one map on the server.
-    Every state-changing request (POST, PUT, PATCH, DELETE) must send the X-WayTogether-Client header with the value web, ios, or android, matching the client. Lists are cursor paginated with the cursor, limit, and nextCursor fields.
+    Authentication: account holders use the wayfinder_session cookie. Guests use the wayfinder_map_access cookie, which is bound to one map on the server.
+    Every state-changing request (POST, PUT, PATCH, DELETE) must send the X-Wayfinder-Client header with the value web, ios, or android, matching the client. Lists are cursor paginated with the cursor, limit, and nextCursor fields.
     Map items carry no author (24.18.1). Votes are keyed by user ID. Provider keys are never returned.
     Non-members receive 404 for private maps, so the existence of a private map is not revealed.
 servers:
@@ -26,6 +26,8 @@ tags:
     description: Members, role changes, removal, and guest sessions (requirements 3.5, 3.6, 24.16).
   - name: Invitations
     description: Invite links and join approvals (requirements 24.5, 24.16.2).
+  - name: Share links
+    description: Read-only share links and the public share view (requirements 18.8, 24.29).
   - name: Ownership
     description: Ownership transfer queue (requirements 24.13).
   - name: Access requests
@@ -67,7 +69,7 @@ paths:
       description: Creates an account and signs it in. Requires acceptance of the current terms (requirements 3.1, 11.1). Passwords are stored as salted scrypt hashes.
       security: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -79,7 +81,7 @@ paths:
           description: Account created. The session cookie is set.
           headers:
             Set-Cookie:
-              description: waytogether_session, HttpOnly, Secure, SameSite=Lax, Path=/v1.
+              description: wayfinder_session, HttpOnly, Secure, SameSite=Lax, Path=/v1.
               schema:
                 type: string
           content:
@@ -100,7 +102,7 @@ paths:
       description: Starts an account session (requirements 3.2). Session length is open (requirements 25, 3.2).
       security: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -112,7 +114,7 @@ paths:
           description: Signed in. The session cookie is set.
           headers:
             Set-Cookie:
-              description: waytogether_session, HttpOnly, Secure, SameSite=Lax, Path=/v1.
+              description: wayfinder_session, HttpOnly, Secure, SameSite=Lax, Path=/v1.
               schema:
                 type: string
           content:
@@ -134,7 +136,7 @@ paths:
       security:
         - accountSession: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '204':
           description: Signed out.
@@ -170,7 +172,7 @@ paths:
       security:
         - accountSession: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -200,7 +202,7 @@ paths:
       security:
         - accountSession: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
         - name: deletionMode
           in: query
           required: false
@@ -229,7 +231,7 @@ paths:
       security:
         - accountSession: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -280,7 +282,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -309,7 +311,7 @@ paths:
       security:
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -321,7 +323,7 @@ paths:
           description: The converted account. The session cookie is set.
           headers:
             Set-Cookie:
-              description: waytogether_session, HttpOnly, Secure, SameSite=Lax, Path=/v1.
+              description: wayfinder_session, HttpOnly, Secure, SameSite=Lax, Path=/v1.
               schema:
                 type: string
           content:
@@ -382,7 +384,7 @@ paths:
       security:
         - accountSession: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -441,7 +443,7 @@ paths:
       security:
         - accountSession: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -488,12 +490,12 @@ paths:
       tags: [Maps]
       operationId: updateMap
       summary: Update map settings
-      description: Requires canModerate (24.17.6, 24.21.1). Changes name, visibility, theme, and chat limits. Showcasing is set by WayTogether, not here (24.21.2).
+      description: Requires canModerate (24.17.6, 24.21.1). Changes name, visibility, theme, and chat limits. Showcasing is set by Wayfinder, not here (24.21.2).
       security:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -525,7 +527,7 @@ paths:
       security:
         - accountSession: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '204':
           description: The map moved to trash.
@@ -542,7 +544,7 @@ paths:
       tags: [Maps]
       operationId: discoverMaps
       summary: List public maps
-      description: No role flag applies. Public maps for discovery (24.21.1), with no sign-in needed (24.21.3). showcased true returns only maps WayTogether has featured (24.21.2). Non-members do not receive storage values (24.22.12).
+      description: No role flag applies. Public maps for discovery (24.21.1), with no sign-in needed (24.21.3). showcased true returns only maps Wayfinder has featured (24.21.2). Non-members do not receive storage values (24.22.12).
       security: []
       parameters:
         - name: showcased
@@ -573,7 +575,7 @@ paths:
       security:
         - accountSession: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -631,7 +633,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -670,7 +672,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -703,7 +705,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '204':
           description: The role was deleted.
@@ -758,7 +760,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -793,7 +795,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '204':
           description: The member was removed.
@@ -819,7 +821,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -849,7 +851,7 @@ paths:
       description: No role flag applies. Signs a guest back into one map with its Guest N name and the membership password (24.16.4, 24.16.6). Rate-limited per name and per IP address (24.3.3). The result is a map access token, not an account session.
       security: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -861,7 +863,7 @@ paths:
           description: The guest session. The map access cookie is set.
           headers:
             Set-Cookie:
-              description: waytogether_map_access, HttpOnly, Secure, SameSite=Lax, Path=/v1, bound to this map.
+              description: wayfinder_map_access, HttpOnly, Secure, SameSite=Lax, Path=/v1, bound to this map.
               schema:
                 type: string
           content:
@@ -913,7 +915,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -950,7 +952,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '204':
           description: The link was revoked.
@@ -958,6 +960,130 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/share-links:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+    get:
+      tags: [Share links]
+      operationId: listShareLinks
+      summary: List share links for a map
+      description: Requires canInvite and an account holder. Guests get 403 with GUEST_CANNOT_SHARE (24.29.1). Lists active, expired, and revoked links. Never returns a token or a URL (24.29.2).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of share links, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                additionalProperties: false
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: './schemas/share-link.json'
+                  nextCursor:
+                    $ref: '#/components/schemas/NextCursor'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [Share links]
+      operationId: createShareLink
+      summary: Create a read-only share link
+      description: Requires canInvite and an account holder (24.29.1). Guests get 403 with GUEST_CANNOT_SHARE. Returns 409 with SHARE_LINK_LIMIT_REACHED when the map already has the maximum number of active links (24.29.4). The token is generated server-side with at least 128 bits of entropy, returned once in url, and stored only as a hash (24.29.2). The link stays valid for expiresInDays days (24.29.3). Creation is recorded in the audit log (24.10.4).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayfinderClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShareLinkCreateRequest'
+      responses:
+        '201':
+          description: The created link. The url is shown once.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedShareLink'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/share-links/{shareLinkId}:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+      - $ref: '#/components/parameters/ShareLinkId'
+    delete:
+      tags: [Share links]
+      operationId: revokeShareLink
+      summary: Revoke a share link
+      description: Requires canInvite and an account holder. Guests get 403 with GUEST_CANNOT_SHARE. Sets revokedAt, so the token stops working at once (24.29.2). Idempotent. Revoking a link that is already revoked returns 204. The link row is kept, not moved to trash (24.14.10). Recorded in the audit log (24.10.4).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayfinderClient'
+      responses:
+        '204':
+          description: The link is revoked.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /share-view:
+    get:
+      tags: [Share links]
+      operationId: resolveShareLink
+      summary: Read a map through a share link
+      description: >-
+        Public, read-only view of one map (requirements 18.8.2, 24.29.5). The token travels in the X-Wayfinder-Share-Token header, never in the path or query string, so it stays out of URLs, logs, and referrers. The caller needs no account. An unknown, expired, revoked, or missing token returns 404 NOT_FOUND, with no hint which case applies. Rate limited per IP and per token under the share read group (requirements 10.5). The response carries no member ids, emails, usernames, roles, or permissions (24.29.7). The response is never cached (Cache-Control: no-store).
+      security:
+        - shareLink: []
+      responses:
+        '200':
+          description: The map view at the time of the request.
+          headers:
+            Cache-Control:
+              description: Always no-store.
+              schema:
+                type: string
+                enum: [no-store]
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/share-view.json'
         '404':
           $ref: '#/components/responses/NotFound'
         '429':
@@ -993,7 +1119,7 @@ paths:
       security:
         - accountSession: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '200':
           description: Joined.
@@ -1025,13 +1151,13 @@ paths:
       description: No role flag applies. Creates a guest membership named Guest N, where N is the lowest free number on the map (24.16.2, 24.16.3). Returns 409 when the map already has 5 guests whose role has canPropose or any canEdit* flag (24.3.7, 24.22.9). Returns 202 when the link needs approval (24.5.2); poll getGuestJoinStatus for the outcome. The map access cookie is set on success.
       security: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '201':
           description: Joined as a guest. The map access cookie is set.
           headers:
             Set-Cookie:
-              description: waytogether_map_access, HttpOnly, Secure, SameSite=Lax, Path=/v1, bound to this map.
+              description: wayfinder_map_access, HttpOnly, Secure, SameSite=Lax, Path=/v1, bound to this map.
               schema:
                 type: string
           content:
@@ -1065,7 +1191,7 @@ paths:
           description: The current status of the join request.
           headers:
             Set-Cookie:
-              description: waytogether_map_access, set only when status is joined. HttpOnly, Secure, SameSite=Lax, Path=/v1, bound to this map.
+              description: wayfinder_map_access, set only when status is joined. HttpOnly, Secure, SameSite=Lax, Path=/v1, bound to this map.
               schema:
                 type: string
           content:
@@ -1117,7 +1243,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '200':
           description: The request was approved.
@@ -1148,7 +1274,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '200':
           description: The request was declined.
@@ -1177,7 +1303,7 @@ paths:
       security:
         - accountSession: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -1235,7 +1361,7 @@ paths:
       security:
         - accountSession: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '200':
           description: The offer was accepted.
@@ -1264,7 +1390,7 @@ paths:
       security:
         - accountSession: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: false
         content:
@@ -1346,7 +1472,7 @@ paths:
       security:
         - accountSession: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -1385,7 +1511,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '200':
           description: Approved.
@@ -1416,7 +1542,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '200':
           description: Declined.
@@ -1446,7 +1572,7 @@ paths:
       security:
         - accountSession: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '200':
           description: Withdrawn.
@@ -1501,7 +1627,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -1538,7 +1664,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -1571,7 +1697,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '204':
           description: The stop moved to trash.
@@ -1650,7 +1776,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -1683,11 +1809,20 @@ paths:
       tags: [Places]
       operationId: listPlacePromotions
       summary: List promotions for a place
-      description: Promotions with validity dates and source (requirements 8.1 to 8.5). The caller must be signed in or hold a map access token.
+      description: Promotions with validity dates and source (requirements 8.1 to 8.5). Free for every caller (24.29.10). Account holders of any tier, guests, and share-link viewers. No plan limit, quota, or allowance applies. The caller may be anonymous (share view only) or hold a session, a map access token, or a share link token. A caller without an account session must send mapId. The place must be a stop on a map the caller can read, or the response is 404 NOT_FOUND (24.29.10).
       security:
         - accountSession: []
         - mapAccess: []
+        - shareLink: []
+        - {}
       parameters:
+        - name: mapId
+          in: query
+          required: false
+          description: The map the place is a stop on. Required when the caller has no account session (422 VALIDATION_FAILED otherwise). Optional for account holders. When sent, the place must be a stop on that map.
+          schema:
+            type: string
+            format: uuid
         - name: activeOnly
           in: query
           required: false
@@ -1707,6 +1842,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /maps/{mapId}/route-options:
@@ -1744,7 +1881,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -1782,7 +1919,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -1818,7 +1955,7 @@ paths:
       security:
         - accountSession: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -1896,7 +2033,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -1956,7 +2093,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -1991,7 +2128,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '204':
           description: The vote was removed.
@@ -2015,7 +2152,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -2092,7 +2229,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -2131,7 +2268,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '204':
           description: The message moved to trash.
@@ -2156,7 +2293,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '200':
           description: The pinned message.
@@ -2181,7 +2318,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '200':
           description: The unpinned message.
@@ -2232,7 +2369,7 @@ paths:
       security:
         - accountSession: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -2268,7 +2405,7 @@ paths:
       security:
         - accountSession: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '204':
           description: The comment moved to trash.
@@ -2293,7 +2430,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '200':
           description: The hidden comment.
@@ -2318,7 +2455,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '200':
           description: The visible comment.
@@ -2381,7 +2518,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -2420,7 +2557,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '200':
           description: The accepted proposal.
@@ -2451,7 +2588,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '200':
           description: The declined proposal.
@@ -2482,7 +2619,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '200':
           description: The withdrawn proposal.
@@ -2512,7 +2649,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       requestBody:
         required: true
         content:
@@ -2611,7 +2748,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '204':
           description: Trash is empty.
@@ -2636,7 +2773,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '204':
           description: The item was deleted permanently.
@@ -2661,7 +2798,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '200':
           description: The restored item reference. The trash item is removed.
@@ -2721,7 +2858,7 @@ paths:
         - accountSession: []
         - mapAccess: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '201':
           description: The token and socket details.
@@ -2746,7 +2883,7 @@ paths:
       security:
         - accountSession: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '201':
           description: Hosted checkout URL and expiry time.
@@ -2770,7 +2907,7 @@ paths:
       security:
         - accountSession: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '201':
           description: Embedded checkout session with its client secret and the browser-safe publishable key.
@@ -2831,7 +2968,7 @@ paths:
       security:
         - accountSession: []
       parameters:
-        - $ref: '#/components/parameters/WayTogetherClient'
+        - $ref: '#/components/parameters/WayfinderClient'
       responses:
         '201':
           description: Hosted customer portal URL and expiry time.
@@ -2899,16 +3036,21 @@ components:
     accountSession:
       type: apiKey
       in: cookie
-      name: waytogether_session
+      name: wayfinder_session
       description: Account session. HttpOnly, Secure, SameSite=Lax, Path=/v1. Expires after the session length still open in requirements 25.
     mapAccess:
       type: apiKey
       in: cookie
-      name: waytogether_map_access
+      name: wayfinder_map_access
       description: Guest map access token. HttpOnly, Secure, SameSite=Lax, Path=/v1. The token is bound on the server to one map and one membership. A request for another map returns 403.
+    shareLink:
+      type: apiKey
+      in: header
+      name: X-Wayfinder-Share-Token
+      description: Read-only share link token (requirements 24.29.2). Sent only to GET /share-view and to promotion reads made from a share view. Random, at least 128 bits, and stored on the server only as a hash.
   parameters:
-    WayTogetherClient:
-      name: X-WayTogether-Client
+    WayfinderClient:
+      name: X-Wayfinder-Client
       in: header
       required: true
       description: CSRF guard. Required on every POST, PUT, PATCH, and DELETE request from every client. The web, iOS, and Android clients each send their own value, and the same CSRF rule applies to all three.
@@ -2939,6 +3081,13 @@ components:
         format: uuid
     InvitationId:
       name: invitationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ShareLinkId:
+      name: shareLinkId
       in: path
       required: true
       schema:
@@ -3071,7 +3220,7 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     Forbidden:
-      description: The caller role does not allow this action (code FORBIDDEN), or the map access token is for another map. Invitation and grant rules add GUEST_CANNOT_INVITE, GUEST_CANNOT_GRANT_PERMISSION, PERMISSION_GRANT_REQUIRES_MODERATOR, and OWNER_ROLE_NOT_GRANTABLE (24.24).
+      description: The caller role does not allow this action (code FORBIDDEN), or the map access token is for another map. Invitation and grant rules add GUEST_CANNOT_INVITE, GUEST_CANNOT_GRANT_PERMISSION, PERMISSION_GRANT_REQUIRES_MODERATOR, and OWNER_ROLE_NOT_GRANTABLE (24.24). Share link rules add GUEST_CANNOT_SHARE for guests on create, list, and revoke (24.29.1).
       content:
         application/json:
           schema:
@@ -3083,7 +3232,7 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     Conflict:
-      description: The request conflicts with current state, for example USERNAME_TAKEN, GUEST_LIMIT_REACHED, ALREADY_PENDING, POLL_CLOSED, OWNERSHIP_TRANSFER_REQUIRED, PARENT_NOT_FOUND, or QUOTA_FULL.
+      description: The request conflicts with current state, for example USERNAME_TAKEN, GUEST_LIMIT_REACHED, ALREADY_PENDING, POLL_CLOSED, OWNERSHIP_TRANSFER_REQUIRED, PARENT_NOT_FOUND, QUOTA_FULL, or SHARE_LINK_LIMIT_REACHED (24.29.4).
       content:
         application/json:
           schema:
@@ -3119,7 +3268,7 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     AllowanceExhausted:
-      description: The caller has used up this month's WayTogether model allowance, and the plan has no allowance left or none is set (requirements 9.17, docs/plans.md). Free accounts get this error until a BYOK key endpoint exists (9.19). Error code AGENT_ALLOWANCE_EXHAUSTED.
+      description: The caller has used up this month's Wayfinder model allowance, and the plan has no allowance left or none is set (requirements 9.17, docs/plans.md). Free accounts get this error until a BYOK key endpoint exists (9.19). Error code AGENT_ALLOWANCE_EXHAUSTED.
       content:
         application/json:
           schema:
@@ -3476,6 +3625,30 @@ components:
         expiresAt:
           type: string
           format: date-time
+    ShareLinkCreateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        label:
+          type: [string, 'null']
+          maxLength: 80
+          description: Optional owner note. Not shown to viewers.
+        expiresInDays:
+          type: integer
+          minimum: 1
+          maximum: 30
+          default: 7
+          description: Days until the link stops working (24.29.3). Default 7, matching the default in requirements section 26.
+    CreatedShareLink:
+      allOf:
+        - $ref: './schemas/share-link.json'
+        - type: object
+          required: [url]
+          properties:
+            url:
+              type: string
+              format: uri
+              description: Share URL with the token in the fragment, {webBaseUrl}/#/share/{token}. Shown once. The token is stored only as a hash (24.29.2).
     CreatedInvitation:
       allOf:
         - $ref: './schemas/invitation.json'

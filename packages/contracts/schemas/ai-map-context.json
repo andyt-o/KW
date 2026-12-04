@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/ai-map-context.json",
+  "$id": "https://wayfinder.example/schemas/ai-map-context.json",
   "title": "AIMapContext",
   "description": "The map the backend supplies for an assist run. The AI service has no database access, so the backend reads the map and sends only these fields. Stop coordinates are rounded to 3 decimal places by the backend before sending (requirements 6.5, 24.22 privacy principle). Internal to the AI service contract.",
   "type": "object",

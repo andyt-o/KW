@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/ai-discover-assist-request.json",
+  "$id": "https://wayfinder.example/schemas/ai-discover-assist-request.json",
   "title": "AIDiscoverAssistRequest",
   "description": "Body of POST /v1/discover-assists. The backend reads the public maps from its own discovery data and sends them as candidates. The AI service has no database access. note is untrusted user text (requirements 24.21). Internal to the AI service contract.",
   "type": "object",

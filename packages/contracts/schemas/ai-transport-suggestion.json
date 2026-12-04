@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/ai-transport-suggestion.json",
+  "$id": "https://wayfinder.example/schemas/ai-transport-suggestion.json",
   "title": "AITransportSuggestion",
   "description": "A travel option the agent suggests between two places (requirements 7.1 to 7.4, 9.1). mode and the duration and distance fields use the same enum and units as schemas/route-option.json. There are no stop IDs yet, so the names identify the places. durationSeconds and distanceMeters are null when the agent has no estimate. Internal to the AI service contract.",
   "type": "object",

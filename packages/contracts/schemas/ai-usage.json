@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/ai-usage.json",
+  "$id": "https://wayfinder.example/schemas/ai-usage.json",
   "title": "AIUsage",
-  "description": "Metering for one AI run. costMicroUsd is the cost OpenRouter reported. The backend adds it to agent_runs.cost_micro_usd only when keySource is waytogether (plans.md). keySource byok is never counted against the allowance. Internal to the AI service contract.",
+  "description": "Metering for one AI run. costMicroUsd is the cost OpenRouter reported. The backend adds it to agent_runs.cost_micro_usd only when keySource is wayfinder (plans.md). keySource byok is never counted against the allowance. Internal to the AI service contract.",
   "type": "object",
   "required": ["model", "promptTokens", "completionTokens", "costMicroUsd", "toolCalls", "webSearches", "keySource"],
   "additionalProperties": false,
@@ -13,6 +13,6 @@
     "costMicroUsd": { "type": "integer", "minimum": 0, "description": "1,000,000 micro-USD is one US dollar." },
     "toolCalls": { "type": "integer", "minimum": 0, "description": "Capped by AI_MAX_TOOL_CALLS (default 8)." },
     "webSearches": { "type": "integer", "minimum": 0, "description": "Capped by AI_MAX_WEB_SEARCHES (default 2)." },
-    "keySource": { "type": "string", "enum": ["waytogether", "byok"] }
+    "keySource": { "type": "string", "enum": ["wayfinder", "byok"] }
   }
 }

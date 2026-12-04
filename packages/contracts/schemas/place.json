@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/place.json",
+  "$id": "https://wayfinder.example/schemas/place.json",
   "title": "Place",
   "description": "A place a stop refers to. Carries no provider name, type, or key (requirements 6.4). Coordinates keep the precision of the provider result (requirements 6.5, value to be set).",
   "type": "object",

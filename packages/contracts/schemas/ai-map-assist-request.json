@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/ai-map-assist-request.json",
+  "$id": "https://wayfinder.example/schemas/ai-map-assist-request.json",
   "title": "AIMapAssistRequest",
   "description": "Body of POST /v1/map-assists. The agent proposes places, promotions, and transport for one map (requirements 9.1, 9.2). note is untrusted user text. Proposals are suggestions; the backend applies one only after the user approves it (requirements 24.6.4). Internal to the AI service contract.",
   "type": "object",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/proposal.json",
+  "$id": "https://wayfinder.example/schemas/proposal.json",
   "title": "Proposal",
   "description": "A proposed change to the shared plan, held in the queue until an editor accepts or declines it (24.4.2, 24.6.4). Updates are Yjs updates encoded as base64. Proposals expire on the trash schedule (24.7.4).",
   "type": "object",

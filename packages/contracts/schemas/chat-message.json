@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/chat-message.json",
+  "$id": "https://wayfinder.example/schemas/chat-message.json",
   "title": "ChatMessage",
   "description": "A message in the member chat room (24.19). sender is null once the sender is anonymised (24.18.4). Pinned messages never expire (24.19.3).",
   "type": "object",

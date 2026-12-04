@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://waytogether.example/schemas/assist-usage.json",
+  "$id": "https://wayfinder.example/schemas/assist-usage.json",
   "title": "AssistUsage",
-  "description": "The part of one agent run's metering that clients see (requirements 9.16). Model, token counts, and cost stay on the server. keySource tells the user whether the run used WayTogether's key or their own BYOK key (docs/plans.md).",
+  "description": "The part of one agent run's metering that clients see (requirements 9.16). Model, token counts, and cost stay on the server. keySource tells the user whether the run used Wayfinder's key or their own BYOK key (docs/plans.md).",
   "type": "object",
   "required": ["toolCalls", "webSearches", "keySource"],
   "additionalProperties": false,
   "properties": {
     "toolCalls": { "type": "integer", "minimum": 0, "description": "Tool calls made in the run. Capped at 8 by default (9.8)." },
     "webSearches": { "type": "integer", "minimum": 0, "description": "Web searches made in the run. Capped at 2 by default (9.8). Always 0 for a BYOK run (9.9)." },
-    "keySource": { "type": "string", "enum": ["waytogether", "byok"] }
+    "keySource": { "type": "string", "enum": ["wayfinder", "byok"] }
   }
 }

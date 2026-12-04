@@ -1,7 +1,7 @@
 # Internal HTTP contract between services/backend (caller) and services/ai (AI service). Not served to clients. Clients never call this service.
 openapi: 3.1.0
 info:
-  title: WayTogether AI service (internal)
+  title: Wayfinder AI service (internal)
   version: 1.0.0
   description: >-
     Internal contract for the Python AI service (services/ai, FastAPI, LangGraph, LangChain, OpenRouter). Only services/backend calls it. It is not part of the public API in openapi.yaml, and web, Android, and iOS clients never reach it (requirements 9.2).
@@ -48,7 +48,7 @@ paths:
       operationId: runMapAssist
       summary: Propose places, promotions, or transport for a map
       description: >-
-        Runs the agent for one map and one intent: suggest_places, find_promotions, or find_transport (requirements 9.1, 9.2). The backend fills map from its own data and rounds coordinates to 3 decimal places. Proposals are suggestions. The backend applies one only after the user approves it (requirements 24.4.2, 24.6.4). Uses the BYOK key from X-OpenRouter-Key when present, otherwise the WayTogether key. The run is refused with BUDGET_EXCEEDED when it hits a cap, and with MODEL_UNAVAILABLE or PROVIDER_UNAVAILABLE when OpenRouter fails.
+        Runs the agent for one map and one intent: suggest_places, find_promotions, or find_transport (requirements 9.1, 9.2). The backend fills map from its own data and rounds coordinates to 3 decimal places. Proposals are suggestions. The backend applies one only after the user approves it (requirements 24.4.2, 24.6.4). Uses the BYOK key from X-OpenRouter-Key when present, otherwise the Wayfinder key. The run is refused with BUDGET_EXCEEDED when it hits a cap, and with MODEL_UNAVAILABLE or PROVIDER_UNAVAILABLE when OpenRouter fails.
       security:
         - serviceToken: []
       parameters:
@@ -83,7 +83,7 @@ paths:
       operationId: runDiscoverAssist
       summary: Rank public maps for a user's interests
       description: >-
-        Ranks the candidate public maps the backend sends for a user's interests (requirements 24.21). The AI service never reads the database and never returns a mapId that was not in candidates. Uses the BYOK key from X-OpenRouter-Key when present, otherwise the WayTogether key.
+        Ranks the candidate public maps the backend sends for a user's interests (requirements 24.21). The AI service never reads the database and never returns a mapId that was not in candidates. Uses the BYOK key from X-OpenRouter-Key when present, otherwise the Wayfinder key.
       security:
         - serviceToken: []
       parameters:
