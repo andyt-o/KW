@@ -7,12 +7,17 @@ import com.wayfinder.network.ApiException
 import com.wayfinder.network.SignUpRequest
 import com.wayfinder.network.WayfinderApi
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.io.IOException
-import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.io.IOException
+import javax.inject.Inject
+
+private const val HTTP_UNAUTHORIZED = 401
+private const val HTTP_CONFLICT = 409
+private const val HTTP_UNPROCESSABLE = 422
+private const val HTTP_TOO_MANY_REQUESTS = 429
 
 enum class AuthMode { SIGN_IN, SIGN_UP }
 
@@ -68,17 +73,17 @@ class AuthViewModel @Inject constructor(
                 AuthUiState.SignedIn
             } catch (error: ApiException) {
                 AuthUiState.Editing(mode, error.toAuthError())
-            } catch (error: IOException) {
+            } catch (ignored: IOException) {
                 AuthUiState.Editing(mode, AuthError.NETWORK)
             }
         }
     }
 
     private fun ApiException.toAuthError(): AuthError = when (status) {
-        401 -> AuthError.INVALID_CREDENTIALS
-        409 -> AuthError.EMAIL_TAKEN
-        422 -> AuthError.INVALID_INPUT
-        429 -> AuthError.RATE_LIMITED
+        HTTP_UNAUTHORIZED -> AuthError.INVALID_CREDENTIALS
+        HTTP_CONFLICT -> AuthError.EMAIL_TAKEN
+        HTTP_UNPROCESSABLE -> AuthError.INVALID_INPUT
+        HTTP_TOO_MANY_REQUESTS -> AuthError.RATE_LIMITED
         else -> AuthError.UNKNOWN
     }
 }

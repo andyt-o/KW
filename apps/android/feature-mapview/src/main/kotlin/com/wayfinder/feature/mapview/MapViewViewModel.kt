@@ -7,12 +7,12 @@ import androidx.lifecycle.viewModelScope
 import com.wayfinder.network.ApiException
 import com.wayfinder.network.WayfinderApi
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.io.IOException
-import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.io.IOException
+import javax.inject.Inject
 
 enum class MapViewError { SIGNED_OUT, NO_STYLE, NETWORK, UNKNOWN }
 
@@ -65,7 +65,7 @@ class MapViewViewModel @Inject constructor(
             } catch (error: ApiException) {
                 val reason = if (error.status == HTTP_UNAUTHORIZED) MapViewError.SIGNED_OUT else MapViewError.UNKNOWN
                 MapViewUiState.Error(reason)
-            } catch (error: IOException) {
+            } catch (ignored: IOException) {
                 MapViewUiState.Error(MapViewError.NETWORK)
             }
         }

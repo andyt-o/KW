@@ -7,12 +7,14 @@ import com.wayfinder.network.ApiException
 import com.wayfinder.network.MapSummary
 import com.wayfinder.network.WayfinderApi
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.io.IOException
-import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.io.IOException
+import javax.inject.Inject
+
+private const val HTTP_UNAUTHORIZED = 401
 
 enum class LoadError { SIGNED_OUT, NETWORK, UNKNOWN }
 
@@ -41,8 +43,8 @@ class MapsViewModel @Inject constructor(
             mutableState.value = try {
                 MapsUiState.Content(api.listMaps(view = "all").items)
             } catch (error: ApiException) {
-                MapsUiState.Error(if (error.status == 401) LoadError.SIGNED_OUT else LoadError.UNKNOWN)
-            } catch (error: IOException) {
+                MapsUiState.Error(if (error.status == HTTP_UNAUTHORIZED) LoadError.SIGNED_OUT else LoadError.UNKNOWN)
+            } catch (ignored: IOException) {
                 MapsUiState.Error(LoadError.NETWORK)
             }
         }

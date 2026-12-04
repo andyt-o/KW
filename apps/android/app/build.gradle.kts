@@ -9,7 +9,11 @@ plugins {
 
 android {
     namespace = "com.wayfinder.app"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 0
+        }
+    }
 
     defaultConfig {
         applicationId = "com.wayfinder.app"

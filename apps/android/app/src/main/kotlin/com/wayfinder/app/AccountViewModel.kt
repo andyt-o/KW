@@ -50,7 +50,7 @@ class AccountViewModel
                         } else {
                             AccountUiState.Failed(AccountError.UNKNOWN)
                         }
-                    } catch (error: IOException) {
+                    } catch (ignored: IOException) {
                         AccountUiState.Failed(AccountError.NETWORK)
                     }
             }

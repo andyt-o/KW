@@ -18,7 +18,11 @@ naming:
     constantPattern: '[A-Z][_A-Z0-9]*'
 
 complexity:
+  LongMethod:
+    active: true
+    threshold: 120
   TooManyFunctions:
     active: true
     thresholdInFiles: 20
+    thresholdInInterfaces: 15
     excludes: ['**/test/**']
