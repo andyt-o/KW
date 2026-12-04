@@ -1,8 +1,4 @@
--- Initial WayTogether schema for PostgreSQL 16+ with PostGIS (Neon), mirroring databases/sqlite/0001_initial.sql.
---
--- Runs in one transaction. If the migration runner wraps files in its own
--- transaction, remove the BEGIN and COMMIT lines.
--- Rollback drops every table and all data. See the rollback block at the end.
+-- Full Wayfinder PostgreSQL 16 schema with PostGIS, applied by the CI postgres job; mirrors databases/sqlite/0001_initial.sql.
 
 BEGIN;
 
@@ -31,21 +27,50 @@ CREATE UNIQUE INDEX users_username_lower_idx ON users (lower(username));
 CREATE UNIQUE INDEX users_email_lower_idx ON users (lower(email));
 
 CREATE TABLE user_preferences (
-    user_id          uuid PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
-    theme            text NOT NULL DEFAULT 'notebook'
-                     CHECK (theme IN ('notebook', 'professional')),
-    color_mode       text NOT NULL DEFAULT 'light'
-                     CHECK (color_mode IN ('light', 'dark', 'system')),
-    zoom             double precision NOT NULL DEFAULT 1.0,
-    text_size        text NOT NULL DEFAULT 'medium',
-    density          text NOT NULL DEFAULT 'comfortable',
-    map_style        text,
-    reduced_motion   boolean NOT NULL DEFAULT false,
-    high_contrast    boolean NOT NULL DEFAULT false,
-    locale           text NOT NULL DEFAULT 'en',
-    timezone         text,
-    date_format      text,
-    units            text NOT NULL DEFAULT 'metric' CHECK (units IN ('metric', 'imperial'))
+    user_id                     uuid PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    theme                       text NOT NULL DEFAULT 'notebook'
+                                CHECK (theme IN ('notebook', 'professional')),
+    color_mode                  text NOT NULL DEFAULT 'light'
+                                CHECK (color_mode IN ('light', 'dark', 'system')),
+    accent_color                text NOT NULL DEFAULT 'preset-1'
+                                CHECK (accent_color IN ('preset-1', 'preset-2', 'preset-3', 'preset-4', 'preset-5')),
+    font_family                 text NOT NULL DEFAULT 'fraunces-inter'
+                                CHECK (font_family IN ('fraunces-inter', 'system')),
+    zoom                        double precision NOT NULL DEFAULT 1.0
+                                CHECK (zoom IN (0.9, 1.0, 1.1, 1.25, 1.5)),
+    text_size                   text NOT NULL DEFAULT 'default'
+                                CHECK (text_size IN ('small', 'default', 'large')),
+    density                     text NOT NULL DEFAULT 'comfortable'
+                                CHECK (density IN ('comfortable', 'compact')),
+    plan_format                 text NOT NULL DEFAULT 'paper'
+                                CHECK (plan_format IN ('paper', 'canvas')),
+    annotation_style            text NOT NULL DEFAULT 'sticky'
+                                CHECK (annotation_style IN ('sticky', 'flat')),
+    show_stickers               boolean NOT NULL DEFAULT true,
+    default_annotation_color    text NOT NULL DEFAULT 'neutral'
+                                CHECK (default_annotation_color IN (
+                                    'neutral', 'pastel-yellow', 'pastel-blue',
+                                    'pastel-green', 'pastel-pink', 'pastel-purple'
+                                )),
+    map_style                   text,
+    map_mode                    text NOT NULL DEFAULT 'standard'
+                                CHECK (map_mode IN ('standard', 'dataSaver')),
+    respect_device_data_saver   boolean NOT NULL DEFAULT true,
+    show_map_labels             boolean NOT NULL DEFAULT true,
+    route_line_style            text NOT NULL DEFAULT 'solid'
+                                CHECK (route_line_style IN ('solid', 'dashed')),
+    reduced_motion              text NOT NULL DEFAULT 'system'
+                                CHECK (reduced_motion IN ('on', 'off', 'system')),
+    high_contrast               boolean NOT NULL DEFAULT false,
+    focus_ring                  text NOT NULL DEFAULT 'default'
+                                CHECK (focus_ring IN ('default', 'thick')),
+    locale                      text NOT NULL DEFAULT 'system',
+    timezone                    text,
+    time_format                 text NOT NULL DEFAULT '24h'
+                                CHECK (time_format IN ('12h', '24h')),
+    date_format                 text NOT NULL DEFAULT 'day_first'
+                                CHECK (date_format IN ('day_first', 'month_first')),
+    units                       text NOT NULL DEFAULT 'metric' CHECK (units IN ('metric', 'imperial'))
 );
 
 CREATE TABLE notification_preferences (
@@ -85,9 +110,6 @@ CREATE TABLE maps (
 );
 CREATE INDEX maps_owner_idx ON maps (owner_user_id);
 
--- One source of authority per member: map_members.map_role_id. Every member can vote.
--- Each can_edit_* flag also allows deleting that item type; deleted items go to trash.
--- can_propose sends changes to the proposal queue. can_moderate covers map settings and comment moderation.
 CREATE TABLE map_roles (
     id                   uuid PRIMARY KEY,
     map_id               uuid NOT NULL REFERENCES maps (id) ON DELETE CASCADE,
@@ -104,9 +126,12 @@ CREATE TABLE map_roles (
     can_remove_members   boolean NOT NULL DEFAULT false,
     can_invite           boolean NOT NULL DEFAULT false,
     can_view_audit_log   boolean NOT NULL DEFAULT false,
+    default_slot         text CHECK (default_slot IN ('owner', 'editor', 'proposer', 'viewer')),
     UNIQUE (map_id, name),
     UNIQUE (id, map_id)
 );
+CREATE UNIQUE INDEX map_roles_default_slot_uidx
+    ON map_roles (map_id, default_slot) WHERE default_slot IS NOT NULL;
 
 CREATE TABLE map_members (
     map_id              uuid NOT NULL REFERENCES maps (id) ON DELETE CASCADE,
@@ -152,6 +177,19 @@ CREATE TABLE invitations (
 );
 CREATE INDEX invitations_map_idx ON invitations (map_id);
 CREATE INDEX invitations_role_idx ON invitations (map_role_id, map_id);
+
+CREATE TABLE share_links (
+    id              uuid PRIMARY KEY,
+    map_id          uuid NOT NULL REFERENCES maps (id) ON DELETE CASCADE,
+    label           text CHECK (label IS NULL OR char_length(label) <= 80),
+    token_hash      text NOT NULL UNIQUE CHECK (token_hash ~ '^[0-9a-f]{64}$'),
+    created_by      uuid REFERENCES users (id) ON DELETE SET NULL,
+    created_at      timestamptz NOT NULL,
+    expires_at      timestamptz NOT NULL,
+    revoked_at      timestamptz,
+    CHECK (expires_at > created_at)
+);
+CREATE INDEX share_links_map_idx ON share_links (map_id);
 
 CREATE TABLE join_requests (
     id              uuid PRIMARY KEY,
@@ -249,6 +287,7 @@ CREATE TABLE route_options (
     provider        text NOT NULL,
     fetched_at      timestamptz NOT NULL,
     is_preferred    boolean NOT NULL DEFAULT false,
+    geometry_json   text,
     CHECK (from_stop_id <> to_stop_id),
     FOREIGN KEY (from_stop_id, map_id) REFERENCES stops (id, map_id) ON DELETE CASCADE,
     FOREIGN KEY (to_stop_id, map_id) REFERENCES stops (id, map_id) ON DELETE CASCADE
@@ -261,8 +300,8 @@ CREATE TABLE uploads (
     id              uuid PRIMARY KEY,
     map_id          uuid NOT NULL REFERENCES maps (id) ON DELETE CASCADE,
     storage_key     text NOT NULL UNIQUE,
-    width           integer NOT NULL CHECK (width BETWEEN 1 AND 1024),
-    height          integer NOT NULL CHECK (height BETWEEN 1 AND 1024),
+    width           integer NOT NULL CHECK (width >= 1),
+    height          integer NOT NULL CHECK (height >= 1),
     bytes           bigint NOT NULL CHECK (bytes >= 0),
     created_at      timestamptz NOT NULL,
     trashed_at      timestamptz
@@ -569,7 +608,7 @@ CREATE UNIQUE INDEX agent_grants_one_active_idx
 
 CREATE TABLE agent_runs (
     id                  uuid PRIMARY KEY,
-    map_id              uuid NOT NULL REFERENCES maps (id) ON DELETE CASCADE,
+    map_id              uuid REFERENCES maps (id) ON DELETE CASCADE,
     api_client_id       uuid REFERENCES api_clients (id) ON DELETE SET NULL,
     requested_by        uuid REFERENCES users (id) ON DELETE SET NULL,
     status              text NOT NULL
@@ -582,11 +621,18 @@ CREATE TABLE agent_runs (
     cost_micro_usd      bigint NOT NULL DEFAULT 0 CHECK (cost_micro_usd >= 0),
     error_code          text,
     started_at          timestamptz NOT NULL,
-    finished_at         timestamptz
+    finished_at         timestamptz,
+    kind                text NOT NULL DEFAULT 'map_assist'
+                        CHECK (kind IN ('map_assist', 'discover_assist')),
+    key_source          text NOT NULL DEFAULT 'wayfinder'
+                        CHECK (key_source IN ('wayfinder', 'byok')),
+    CONSTRAINT agent_runs_map_required_for_map_assist
+        CHECK (kind <> 'map_assist' OR map_id IS NOT NULL)
 );
 CREATE INDEX agent_runs_map_idx ON agent_runs (map_id, started_at);
 CREATE INDEX agent_runs_requester_idx ON agent_runs (requested_by, started_at);
 CREATE INDEX agent_runs_client_idx ON agent_runs (api_client_id);
+CREATE INDEX agent_runs_monthly_allowance_idx ON agent_runs (requested_by, key_source, started_at);
 
 CREATE FUNCTION agent_runs_account_only() RETURNS trigger
 LANGUAGE plpgsql AS $$
@@ -626,22 +672,23 @@ CREATE TABLE agent_chat_turns (
 );
 CREATE INDEX agent_chat_turns_created_idx ON agent_chat_turns (created_at);
 
-COMMIT;
+CREATE TABLE billing_subscriptions (
+    user_id                 uuid PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    stripe_customer_id      text NOT NULL UNIQUE,
+    stripe_subscription_id  text UNIQUE,
+    status                  text NOT NULL CHECK (status IN (
+                                'incomplete', 'incomplete_expired', 'trialing', 'active',
+                                'past_due', 'canceled', 'unpaid', 'paused'
+                            )),
+    current_period_end      timestamptz,
+    cancel_at_period_end    boolean NOT NULL DEFAULT false,
+    updated_at              timestamptz NOT NULL
+);
 
--- rollback:
--- BEGIN;
--- DROP TABLE IF EXISTS
---     agent_chat_turns, agent_chats, agent_runs, agent_grants, agent_quotas,
---     api_clients, unsubscribe_tokens, push_subscriptions, email_outbox,
---     audit_log, archive_items, revisions, trash_items, access_requests,
---     map_comments, promotions, external_review_sources, reviews, ratings,
---     tiebreaks, votes, poll_option_roles, poll_options, polls,
---     proposal_updates, proposals, chat_messages, uploads, route_options,
---     stops, places, pins, document_snapshots, document_updates,
---     ownership_offers, join_requests, invitations, map_access_tokens,
---     map_members, map_roles, maps, sessions, notification_preferences,
---     user_preferences, users;
--- DROP FUNCTION IF EXISTS agent_runs_account_only();
--- DROP FUNCTION IF EXISTS api_clients_account_only();
--- DROP EXTENSION IF EXISTS postgis;
--- COMMIT;
+CREATE TABLE stripe_webhook_events (
+    event_id        text PRIMARY KEY,
+    event_type      text NOT NULL,
+    processed_at    timestamptz NOT NULL
+);
+
+COMMIT;

@@ -1,5 +1,5 @@
 -- 0001_initial.sql
--- Development and unit-test schema for WayTogether (SQLite).
+-- Development and unit-test schema for Wayfinder (SQLite).
 -- Mirrors docs/schema-plan.md. Production uses PostgreSQL with PostGIS
 -- (databases/postgres/), so PostGIS types and GiST indexes are replaced here
 -- by plain REAL latitude and longitude columns.
@@ -49,21 +49,50 @@ CREATE TABLE users (
 ) STRICT;
 
 CREATE TABLE user_preferences (
-    user_id          TEXT PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
-    theme            TEXT NOT NULL DEFAULT 'notebook'
-                     CHECK (theme IN ('notebook', 'professional')),
-    color_mode       TEXT NOT NULL DEFAULT 'light'
-                     CHECK (color_mode IN ('light', 'dark', 'system')),
-    zoom             REAL NOT NULL DEFAULT 1.0,
-    text_size        TEXT NOT NULL DEFAULT 'medium',
-    density          TEXT NOT NULL DEFAULT 'comfortable',
-    map_style        TEXT,
-    reduced_motion   INTEGER NOT NULL DEFAULT 0 CHECK (reduced_motion IN (0, 1)),
-    high_contrast    INTEGER NOT NULL DEFAULT 0 CHECK (high_contrast IN (0, 1)),
-    locale           TEXT NOT NULL DEFAULT 'en',
-    timezone         TEXT,
-    date_format      TEXT,
-    units            TEXT NOT NULL DEFAULT 'metric' CHECK (units IN ('metric', 'imperial'))
+    user_id                     TEXT PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    theme                       TEXT NOT NULL DEFAULT 'notebook'
+                                CHECK (theme IN ('notebook', 'professional')),
+    color_mode                  TEXT NOT NULL DEFAULT 'light'
+                                CHECK (color_mode IN ('light', 'dark', 'system')),
+    accent_color                TEXT NOT NULL DEFAULT 'preset-1'
+                                CHECK (accent_color IN ('preset-1', 'preset-2', 'preset-3', 'preset-4', 'preset-5')),
+    font_family                 TEXT NOT NULL DEFAULT 'fraunces-inter'
+                                CHECK (font_family IN ('fraunces-inter', 'system')),
+    zoom                        REAL NOT NULL DEFAULT 1.0
+                                CHECK (zoom IN (0.9, 1.0, 1.1, 1.25, 1.5)),
+    text_size                   TEXT NOT NULL DEFAULT 'default'
+                                CHECK (text_size IN ('small', 'default', 'large')),
+    density                     TEXT NOT NULL DEFAULT 'comfortable'
+                                CHECK (density IN ('comfortable', 'compact')),
+    plan_format                 TEXT NOT NULL DEFAULT 'paper'
+                                CHECK (plan_format IN ('paper', 'canvas')),
+    annotation_style            TEXT NOT NULL DEFAULT 'sticky'
+                                CHECK (annotation_style IN ('sticky', 'flat')),
+    show_stickers               INTEGER NOT NULL DEFAULT 1 CHECK (show_stickers IN (0, 1)),
+    default_annotation_color    TEXT NOT NULL DEFAULT 'neutral'
+                                CHECK (default_annotation_color IN (
+                                    'neutral', 'pastel-yellow', 'pastel-blue',
+                                    'pastel-green', 'pastel-pink', 'pastel-purple'
+                                )),
+    map_style                   TEXT,
+    map_mode                    TEXT NOT NULL DEFAULT 'standard'
+                                CHECK (map_mode IN ('standard', 'dataSaver')),
+    respect_device_data_saver   INTEGER NOT NULL DEFAULT 1 CHECK (respect_device_data_saver IN (0, 1)),
+    show_map_labels             INTEGER NOT NULL DEFAULT 1 CHECK (show_map_labels IN (0, 1)),
+    route_line_style            TEXT NOT NULL DEFAULT 'solid'
+                                CHECK (route_line_style IN ('solid', 'dashed')),
+    reduced_motion              TEXT NOT NULL DEFAULT 'system'
+                                CHECK (reduced_motion IN ('on', 'off', 'system')),
+    high_contrast               INTEGER NOT NULL DEFAULT 0 CHECK (high_contrast IN (0, 1)),
+    focus_ring                  TEXT NOT NULL DEFAULT 'default'
+                                CHECK (focus_ring IN ('default', 'thick')),
+    locale                      TEXT NOT NULL DEFAULT 'system',
+    timezone                    TEXT,
+    time_format                 TEXT NOT NULL DEFAULT '24h'
+                                CHECK (time_format IN ('12h', '24h')),
+    date_format                 TEXT NOT NULL DEFAULT 'day_first'
+                                CHECK (date_format IN ('day_first', 'month_first')),
+    units                       TEXT NOT NULL DEFAULT 'metric' CHECK (units IN ('metric', 'imperial'))
 ) STRICT;
 
 CREATE TABLE notification_preferences (
@@ -178,6 +207,20 @@ CREATE TABLE invitations (
     FOREIGN KEY (map_role_id, map_id) REFERENCES map_roles (id, map_id)
 ) STRICT;
 CREATE INDEX invitations_map_idx ON invitations (map_id);
+
+CREATE TABLE share_links (
+    id              TEXT PRIMARY KEY,
+    map_id          TEXT NOT NULL REFERENCES maps (id) ON DELETE CASCADE,
+    label           TEXT CHECK (label IS NULL OR length(label) <= 80),
+    token_hash      TEXT NOT NULL UNIQUE
+                    CHECK (length(token_hash) = 64 AND token_hash NOT GLOB '*[^0-9a-f]*'),
+    created_by      TEXT REFERENCES users (id) ON DELETE SET NULL,
+    created_at      TEXT NOT NULL,
+    expires_at      TEXT NOT NULL,
+    revoked_at      TEXT,
+    CHECK (expires_at > created_at)
+) STRICT;
+CREATE INDEX share_links_map_idx ON share_links (map_id);
 
 CREATE TABLE join_requests (
     id              TEXT PRIMARY KEY,
@@ -573,7 +616,7 @@ END;
 
 -- Limits per plan tier (docs/plans.md). Byte limits count stored text only.
 -- runs_per_day counts agent_runs for the requester in the current UTC day.
--- monthly_model_allowance_micro_usd applies only to runs on WayTogether's key.
+-- monthly_model_allowance_micro_usd applies only to runs on Wayfinder's key.
 CREATE TABLE agent_quotas (
     plan_tier                           TEXT PRIMARY KEY CHECK (plan_tier IN ('free', 'paid')),
     runs_per_day                        INTEGER NOT NULL CHECK (runs_per_day >= 0),
@@ -604,15 +647,15 @@ CREATE UNIQUE INDEX agent_grants_one_active_idx
 
 -- One row per agent run. Holds counts and identifiers only: no prompt or
 -- response text. requested_by is cleared when that user is anonymised (24.18.4).
--- map_id is NULL only for discover_assist runs. key_source 'waytogether' runs
+-- map_id is NULL only for discover_assist runs. key_source 'wayfinder' runs
 -- count against monthly_model_allowance_micro_usd; 'byok' runs do not.
 CREATE TABLE agent_runs (
     id                  TEXT PRIMARY KEY,
     map_id              TEXT REFERENCES maps (id) ON DELETE CASCADE,
     kind                TEXT NOT NULL DEFAULT 'map_assist'
                         CHECK (kind IN ('map_assist', 'discover_assist')),
-    key_source          TEXT NOT NULL DEFAULT 'waytogether'
-                        CHECK (key_source IN ('waytogether', 'byok')),
+    key_source          TEXT NOT NULL DEFAULT 'wayfinder'
+                        CHECK (key_source IN ('wayfinder', 'byok')),
     api_client_id       TEXT REFERENCES api_clients (id) ON DELETE SET NULL,
     requested_by        TEXT REFERENCES users (id) ON DELETE SET NULL,
     status              TEXT NOT NULL
