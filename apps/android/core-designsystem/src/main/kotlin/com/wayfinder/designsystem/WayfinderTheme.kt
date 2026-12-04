@@ -24,11 +24,12 @@ fun WayfinderTheme(
 ) {
     val palette = Palettes.of(themeId, darkTheme)
     val context = LocalContext.current
-    val scheme = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        dynamicScheme(context, darkTheme)
-    } else {
-        palette.toColorScheme(darkTheme)
-    }
+    val scheme =
+        if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            dynamicScheme(context, darkTheme)
+        } else {
+            palette.toColorScheme(darkTheme)
+        }
     val shape = RoundedCornerShape(palette.cornerRadius)
     MaterialTheme(
         colorScheme = scheme,
@@ -38,8 +39,10 @@ fun WayfinderTheme(
 }
 
 @RequiresApi(Build.VERSION_CODES.S)
-private fun dynamicScheme(context: Context, dark: Boolean): ColorScheme =
-    if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+private fun dynamicScheme(
+    context: Context,
+    dark: Boolean,
+): ColorScheme = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
 
 internal fun ThemePalette.toColorScheme(dark: Boolean): ColorScheme {
     val base = if (dark) darkColorScheme() else lightColorScheme()

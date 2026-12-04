@@ -54,7 +54,7 @@ jobs:
         run: gradle wrapper --gradle-version "$GRADLE_VERSION"
 
       - name: Static checks
-        run: ./gradlew ktlintCheck detekt lint --no-daemon
+        run: ./gradlew ktlintCheck detekt lint --continue --no-daemon
 
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --no-daemon
