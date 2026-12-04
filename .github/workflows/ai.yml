@@ -63,13 +63,14 @@ jobs:
       FOURSQUARE_API_KEY: ${{ secrets.FOURSQUARE_API_KEY }}
       TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
     steps:
+      - uses: actions/checkout@v4
       - name: Require the OpenRouter secret
+        working-directory: .
         run: |
           if [ -z "$OPENROUTER_API_KEY" ]; then
             echo "::error::Repository secret OPENROUTER_API_KEY is not set."
             exit 1
           fi
-      - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.12"
@@ -169,5 +170,5 @@ jobs:
         if: always()
         with:
           name: ai-e2e-logs
-          path: ${{ env.LOG_DIR }}
+          path: ${{ runner.temp }}/ai-e2e-logs
           if-no-files-found: ignore
