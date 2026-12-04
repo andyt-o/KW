@@ -1,10 +1,10 @@
-# Styling: WayTogether Visual Design
+# Styling: Wayfinder Visual Design
 
-Status: draft 2. Adds user-selectable themes and preferences. Items marked "Confirm" need your decision before the web client is built.
+Status: draft 3. Section 5 uses the atlas palette (draft 3). Draft 2 added user-selectable themes and preferences. Items marked "Confirm" need your decision before the web client is built.
 
 ## 1. Design direction
 
-WayTogether ships with two built-in themes, and every user can switch between them and adjust the look in settings.
+Wayfinder ships with two built-in themes, and every user can switch between them and adjust the look in settings.
 
 - Notebook (default): a travel journal the group writes on together. The plan is a paper-like canvas, annotations look like sticky notes and stickers, and the map sits behind the plan as a quiet backdrop.
 - Professional: a clean, plain layout for users who want a document-style planner. Flat surfaces, no rotation, no sticker styling, and a neutral palette.
@@ -90,16 +90,22 @@ Text size setting scales body text between 0.9 and 1.25 times the base. Body tex
 
 Colors are named by role. Each theme defines its own values for the same role names, so components read the role name and never a hex value.
 
+The notebook palette follows the atlas direction in `docs/ui_refactor/Wayfinder-agent-blueprint.md`: warm white and ivory surfaces, charcoal ink, forest green for the principal action, dark teal for supporting actions and routes, and terracotta used sparingly.
+
 Notebook theme, light (default):
 
-- `paper`: #FAF7F0. Plan canvas and page background.
+- `paper`: #FAF7F0. Page background and contour margins.
 - `surface`: #FFFFFF. Cards, dialogs, and form fields.
-- `ink`: #1F2933. Primary text.
-- `ink-muted`: #52606D. Secondary text and captions.
-- `line`: #D9D2C3. Borders and dividers.
-- `primary`: #B5482A (terracotta). Primary buttons, selected states, active stop. About 5.0:1 against `paper` by calculation.
+- `ink`: #1E2A32. Primary text. About 13.7:1 on `paper`.
+- `ink-muted`: #4F5B62. Secondary text and captions. About 6.5:1 on `paper`.
+- `line`: #D8D0BE. Dividers and card borders (decorative, not a text color).
+- `line-strong`: #7E7563. Input borders and outline controls. 3:1 or more on `paper` and `surface`.
+- `primary`: #3D6A28 (forest green). Primary buttons, the selected tab underline, and the focus ring. About 6.0:1 on `paper`.
 - `primary-ink`: #FFFFFF. Text on `primary`.
-- `secondary`: #1F6F6B (deep teal). Links, route lines, preferred route option.
+- `primary-tint`: #E3ECD6. Soft background for selected rows, selected tabs, and hover. Text on it is `ink`.
+- `secondary`: #1D5F5C (dark teal). Links, supporting actions, and route lines.
+- `accent`: #A4482A (terracotta). Used sparingly: the selected stop, one stop category, or a route that must stand apart.
+- `accent-ink`: #FFFFFF. Text on `accent`.
 
 Professional theme, light:
 
@@ -108,16 +114,20 @@ Professional theme, light:
 - `ink`: #1A202C. Primary text.
 - `ink-muted`: #4A5568. Secondary text.
 - `line`: #CBD2DC. Borders and dividers.
+- `line-strong`: #7B8594. Input borders and outline controls.
 - `primary`: #1D4ED8 (blue). Primary buttons and selected states.
 - `primary-ink`: #FFFFFF.
-- `secondary`: #0F766E (teal). Route lines and preferred route option.
+- `primary-tint`: #E6EEFD.
+- `secondary`: #0F766E (teal). Route lines and supporting actions.
+- `accent`: #9A4A12. Selected stop and categories.
+- `accent-ink`: #FFFFFF.
 
 Shared status and promotion roles (both themes, adjusted per theme for contrast):
 
 - `success`: #2F7D4F.
 - `warning`: #9A6700.
 - `danger`: #B42318.
-- `promo`: #6B4FA0 (plum). Always paired with a text label or icon.
+- `promo`: #6B4FA0 (plum). Promotions. Always paired with a text label or icon.
 
 Notebook sticky-note colors (pastel, used only for note annotations):
 
@@ -126,7 +136,12 @@ Notebook sticky-note colors (pastel, used only for note annotations):
 - `note-green`: #D8F0C9
 - `note-blue`: #D6E9FF
 
-Dark variants: each theme inverts surfaces and text using the same role names. Every role pair is checked against WCAG AA after the dark values are chosen. Dark values are set during build.
+Dark variants:
+
+- Notebook dark: `paper` #1A1D1C, `surface` #23282A, `ink` #EEECE5, `ink-muted` #B9C0BB, `line` #4B524F, `line-strong` #8C938F, `primary` #8FC56B with `primary-ink` #14200F, `primary-tint` #2E3A2B, `secondary` #7FD0C8, `accent` #F0A287 with `accent-ink` #14200F, `promo` #C4B0F2.
+- Professional dark: `paper` #111827, `surface` #1F2937, `primary` #6FA3FA with `primary-ink` #0B1220, `primary-tint` #1E3A66, `accent` #FDBA74 with `accent-ink` #1C1208.
+
+Every role pair named in `src/styles/themes/contrast.test.ts` meets WCAG 2.2 AA: text at 4.5:1, and non-text UI and fills at 3:1. The test checks the list of pairs in both themes and both color modes.
 
 Accent presets (setting 3.3) replace only `primary` and `secondary`. Each preset is checked against both `paper` and `surface`.
 
@@ -134,7 +149,7 @@ Member colors (presence cursors and name pills) are a fixed set of six, shared b
 
 - #B5482A, #1F6F6B, #6B4FA0, #9A6700, #2F7D4F, #1D4ED8.
 
-Map colors follow the map style, except stop markers and route lines, which use `primary` and `secondary`.
+Map colors follow the map style, except stop markers and route lines, which use `primary`, `secondary`, and `accent`.
 
 ## 6. Iconography
 

@@ -1,15 +1,15 @@
 # AGENTS.md
 
-Guide for AI agents working in the WayTogether monorepo. Read this first, then the steering files in `.kiro/steering/` and the agent file that matches your task in `.kiro/agents/`.
+Guide for AI agents working in the Wayfinder monorepo. Read this first, then the steering files in `.kiro/steering/` and the agent file that matches your task in `.kiro/agents/`.
 
 ## Project
 
-WayTogether is a group trip planner. A group plans one trip together: a shared rich-text plan, places and dates as stops, transport and route options, and promotions linked to places. Several members edit the same plan at once.
+Wayfinder is a group trip planner. A group plans one trip together: a shared rich-text plan, places and dates as stops, transport and route options, and promotions linked to places. Several members edit the same plan at once.
 
-WayTogether is one application built from several parts.
+Wayfinder is one application built from several parts.
 
-- Web client: TypeScript, Svelte 5, Vite. Path: `apps/web/` (package `@waytogether/web`). First release.
-- Backend API: TypeScript, NestJS 11 on Fastify. Path: `services/backend/` (package `@waytogether/backend`). Includes the Hocuspocus collaboration server.
+- Web client: TypeScript, Svelte 5, Vite. Path: `apps/web/` (package `@wayfinder/web`). First release.
+- Backend API: TypeScript, NestJS 11 on Fastify. Path: `services/backend/` (package `@wayfinder/backend`). Includes the Hocuspocus collaboration server.
 - Android app: Kotlin, Jetpack Compose. Path: `apps/android/`. Phase 2.
 - iOS app: Swift, SwiftUI. Path: `apps/ios/`. Phase 3.
 - API contracts: OpenAPI 3.1 and JSON Schema. Path: `packages/contracts/`.
@@ -20,7 +20,7 @@ Product domain: maps, geocoding, routing, and promotions. Provider choices and t
 
 Authority, highest first:
 
-- Requirements: `.kiro/specs/waytogether-trip-planner/requirements.md`. Section 24 holds the current decisions. Sections 22 and 23 point to section 25, the open questions.
+- Requirements: `.kiro/specs/wayfinder-trip-planner/requirements.md`. Section 24 holds the current decisions. Sections 22 and 23 point to section 25, the open questions.
 - Visual design: `.kiro/specs/styling.md`.
 - Page plan: `docs/pages.md`. Schema plan: `docs/schema-plan.md`. Dependency plan: `docs/dependency-plan.md`.
 - Steering files in `.kiro/steering/` describe the stack and standards. If they disagree with the specs, the specs win.
@@ -30,7 +30,7 @@ Older text in requirements sections 3, 12, and 24 is superseded by later section
 ## Repository layout
 
 ```
-WayTogether/
+Wayfinder/
 ├── AGENTS.md              # this file
 ├── .kiro/
 │   ├── agents/            # one markdown profile per agent
@@ -79,7 +79,7 @@ Skills are the concrete procedures for each agent capability. They are in `.kiro
 
 1. **Stay in your lane.** Edit only the paths your agent owns. If a change needs another area, stop and hand it off through the architect, or change `packages/contracts/` first.
 2. **Contracts come first.** An API change starts in `packages/contracts/`. Clients and the backend are then updated to match it.
-3. **Migrations are append-only.** Never edit a PostgreSQL migration that has been merged. Add a new numbered file instead. The SQLite schema in `databases/sqlite/` is edited in place until it is merged, then follows the same rule.
+3. **Schema files are edited in place until the first production deploy.** There is no production database yet, so `databases/postgres/migrations/*.sql` and `databases/sqlite/0001_initial.sql` may be edited and consolidated. No new file or rollback note is needed (requirements 24.27). From the first production deploy on Neon, migrations are append-only: never edit a merged migration, and add a new numbered file with a documented rollback.
 4. **No secrets in the repo.** Keep keys in environment variables or the platform keychain. Commit only `.env.example`-style templates. Do not put secrets in `.md` files either.
 5. **Map provider keys are never hardcoded.** Read them from configuration. Never return a provider key to a client unless the requirements record that decision.
 6. **Match existing conventions.** When a directory already has a pattern, follow it. When it does not, follow the stack's idiomatic style and the steering files.
@@ -98,9 +98,9 @@ Skills are the concrete procedures for each agent capability. They are in `.kiro
 
 ## Naming
 
-- Product name: WayTogether. Package scopes: `@waytogether/*`. Error class: `WayTogetherError`. Browser storage key prefix: `waytogether.`.
-- Schema `$id` base: `https://waytogether.example/schemas/`.
-- Spec folder: `.kiro/specs/waytogether-trip-planner/`.
+- Product name: Wayfinder. Package scopes: `@wayfinder/*`. Error class: `WayfinderError`. Browser storage key prefix: `wayfinder.`.
+- Schema `$id` base: `https://wayfinder.example/schemas/`.
+- Spec folder: `.kiro/specs/wayfinder-trip-planner/`.
 - Svelte components and pages: `PascalCase.svelte`.
 - Migrations: `NNNN_short_description.sql`, zero-padded and monotonic.
 - Contract paths: plural nouns (`/places`, `/routes`, `/geocode`).
@@ -115,6 +115,6 @@ Nothing is committed yet. Do not commit unless the user asks.
 
 - The change is limited to the owned paths, or the hand-off to other areas is stated.
 - Contracts are updated when an API changed.
-- Migrations are added as new files, and each one has a documented rollback.
+- Schema changes follow ground rule 3: edited in place before the first production deploy, and a new numbered migration with a rollback after it.
 - Lint, type check, and build pass for the touched packages, or the failures are reported.
 - No secrets, local data, build output, or `docs/` content is committed. See `.gitignore`.

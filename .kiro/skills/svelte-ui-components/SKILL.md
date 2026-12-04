@@ -9,11 +9,11 @@ description: Build Svelte 5 pages and components in apps/web. Use when creating 
 
 - Design tokens, themes, and typography: `.kiro/specs/styling.md`. Read roles from `src/styles/themes/notebook.css` and `professional.css`. No hardcoded hex values.
 - Routes and page status: `docs/pages.md`.
-- States and rules: `.kiro/specs/waytogether-trip-planner/requirements.md`.
+- States and rules: `.kiro/specs/wayfinder-trip-planner/requirements.md`.
 
 ## When to use
 
-Adding a page, a reusable component, a form, or a view that loads data from the WayTogether API.
+Adding a page, a reusable component, a form, or a view that loads data from the Wayfinder API.
 
 ## Steps
 
@@ -24,7 +24,7 @@ Adding a page, a reusable component, a form, or a view that loads data from the 
 5. **Handle all states.** Render loading, empty, error (using the shared error shape), and success states.
 6. **Make it accessible.** Use semantic elements, visible focus states, and an accessible name for every control. Target WCAG 2.2 AA, including contrast and reduced motion from the styling spec.
 7. **Localize.** Route user-facing strings through the i18n layer. No hardcoded strings.
-8. **Check.** Run `pnpm --filter @waytogether/web lint`, `typecheck`, and `build`.
+8. **Check.** Run `pnpm --filter @wayfinder/web lint`, `typecheck`, and `build`.
 
 ## Checks
 

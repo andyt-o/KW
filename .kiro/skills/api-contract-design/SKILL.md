@@ -1,13 +1,13 @@
 ---
 name: api-contract-design
-description: Design and version WayTogether HTTP API contracts in OpenAPI 3.1 under packages/contracts. Use when adding or changing an endpoint or shared payload.
+description: Design and version Wayfinder HTTP API contracts in OpenAPI 3.1 under packages/contracts. Use when adding or changing an endpoint or shared payload.
 ---
 
 # API Contract Design
 
 ## Authority
 
-- Product behavior: `.kiro/specs/waytogether-trip-planner/requirements.md`. An operation exists because a numbered requirement needs it.
+- Product behavior: `.kiro/specs/wayfinder-trip-planner/requirements.md`. An operation exists because a numbered requirement needs it.
 - Page and client needs: `docs/pages.md`.
 - Provider constraints that shape payloads: `docs/api_list.md`.
 - If a payload would force a provider detail into a client, reshape the contract instead.

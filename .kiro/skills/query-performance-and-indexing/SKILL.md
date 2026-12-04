@@ -8,11 +8,11 @@ description: Design indexes and tune queries for PostgreSQL, including PostGIS s
 ## Authority
 
 - Queries live in `services/backend/src/db/` and are called through the `pg` pool with bound parameters.
-- Spatial columns and PostGIS requirements are in `.kiro/specs/waytogether-trip-planner/requirements.md` section 6 and in `databases/postgres/README.md`.
+- Spatial columns and PostGIS requirements are in `.kiro/specs/wayfinder-trip-planner/requirements.md` section 6 and in `databases/postgres/README.md`.
 
 ## When to use
 
-A query is slow, a new access pattern is added, or a migration adds an index.
+A query is slow, a new access pattern is added, or a schema change adds an index.
 
 ## Steps
 
@@ -23,8 +23,8 @@ A query is slow, a new access pattern is added, or a migration adds an index.
    - GiST on the PostGIS `geography` column for nearby-place and bounding-box queries.
    - GIN on `jsonb` when querying inside it.
 4. **Order composite indexes** by equality columns first, then range columns.
-5. **Add the index as a migration.** Use the `versioned-schema-migrations` skill. Create indexes concurrently on large tables and note it in the header.
-6. **Compare.** Re-run the plan and record before and after timings in the migration header or hand-off.
+5. **Add the index to the schema.** Before the first production deploy, add it to the schema file in place. After it, write a migration with the `versioned-schema-migrations` skill. After the first deploy, create indexes concurrently on large tables and note it in the migration header.
+6. **Compare.** Re-run the plan and record before and after timings in the hand-off.
 7. **Avoid waste.** Do not add an index that no measured query uses. Check for duplicate or prefix-redundant indexes.
 
 ## Checks

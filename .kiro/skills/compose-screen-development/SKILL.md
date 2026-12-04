@@ -7,13 +7,13 @@ description: Build Jetpack Compose screens and ViewModels in apps/android (phase
 
 ## Authority
 
-- Requirements: `.kiro/specs/waytogether-trip-planner/requirements.md`. Android is phase 2 (15.2) and starts after the web client is deployed.
+- Requirements: `.kiro/specs/wayfinder-trip-planner/requirements.md`. Android is phase 2 (15.2) and starts after the web client is deployed.
 - Visual design: `.kiro/specs/styling.md`, applied where tokens make sense on native.
 - `apps/android/` holds only a README today. The first step of the phase is creating the Gradle root (`settings.gradle.kts`, `build.gradle.kts`).
 
 ## When to use
 
-Adding or changing a screen, a reusable composable, or a ViewModel that loads data from the WayTogether API, once the Android phase has started.
+Adding or changing a screen, a reusable composable, or a ViewModel that loads data from the Wayfinder API, once the Android phase has started.
 
 ## Steps
 

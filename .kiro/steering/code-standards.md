@@ -34,6 +34,7 @@ These rules apply to every language in the repo. Language-specific details are i
 
 - Every interactive element has an accessibility label.
 - No hardcoded user-facing strings. Route them through the platform's localization layer.
+- The web client supports 13 locales, with English fallback, plural forms, and `dir` for Arabic. Follow requirements 24.28.
 - Target WCAG 2.2 AA, and follow `.kiro/specs/styling.md` for contrast, focus, and motion.
 
 ## UI and theming (web)

@@ -1,13 +1,13 @@
 ---
 name: cross-stack-feature-planning
-description: Break a WayTogether feature into per-area tasks across the contracts, database, NestJS backend, and Svelte web client. Use when a feature touches more than one area.
+description: Break a Wayfinder feature into per-area tasks across the contracts, database, NestJS backend, and Svelte web client. Use when a feature touches more than one area.
 ---
 
 # Cross-Stack Feature Planning
 
 ## Authority
 
-- Start from `.kiro/specs/waytogether-trip-planner/requirements.md`. Cite the requirement numbers the feature implements.
+- Start from `.kiro/specs/wayfinder-trip-planner/requirements.md`. Cite the requirement numbers the feature implements.
 - Visual behavior comes from `.kiro/specs/styling.md`.
 - Page placement and status come from `docs/pages.md`.
 - Provider choices come from `docs/api_list.md`.

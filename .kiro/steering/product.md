@@ -4,15 +4,15 @@ inclusion: always
 
 # Product
 
-## What WayTogether is
+## What Wayfinder is
 
-WayTogether is a group trip planner. A group of people plans a trip together: they share one plan, add places and dates to it, compare transport and commute options, and see promotions linked to the places they are considering. Several members edit the same plan at the same time.
+Wayfinder is a group trip planner. A group of people plans a trip together: they share one plan, add places and dates to it, compare transport and commute options, and see promotions linked to the places they are considering. Several members edit the same plan at the same time.
 
 The web client in `apps/web/` is the first release. Android (phase 2) and iOS (phase 3) reuse the same backend API afterwards.
 
 ## Authority
 
-- Requirements: `.kiro/specs/waytogether-trip-planner/requirements.md` (draft 2).
+- Requirements: `.kiro/specs/wayfinder-trip-planner/requirements.md` (draft 10).
 - Visual design and preferences: `.kiro/specs/styling.md` (draft 2).
 - Routes and page status: `docs/pages.md`.
 - Providers, keys, and free tiers: `docs/api_list.md` and `docs/map-provider-keys.md`.
@@ -27,6 +27,7 @@ If this file and a spec disagree, the spec wins. Update this file to match, not 
 - **Maps and places:** stops as markers on MapLibre GL JS, address and place search geocoded through the backend.
 - **Route options:** walking, vehicle, bus, train, and plane options with duration and distance, a preferred option, and map overlays. Provider coverage by region is tracked in `docs/api_list.md`.
 - **Promotions:** offers linked to places, with validity dates and a recorded source (external API, user feed, or future LLM search).
+- **Localization:** 13 web languages with English fallback, plural forms, and right-to-left Arabic (requirements 24.28).
 - **Future (not first release):** the LLM assessment endpoint, served by the deferred Python service in `services/ai/` and called only through the backend.
 
 ## Provider strategy

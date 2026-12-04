@@ -12,7 +12,7 @@ The planned dependency set lives in `docs/dependency-plan.md`. The manifests in 
 - Node.js 22 or newer, pnpm 10 or newer. The root `package.json` holds shared dev tools only (`typescript`, `eslint`, `prettier`) and the workspace-wide `lint`, `typecheck`, `build`, and `test` scripts, which delegate with `pnpm -r --if-present`.
 - Declare a caret range on the current major in each manifest, and check the latest stable release before adding a dependency. Record major upgrades in `docs/dependency-plan.md`.
 
-## Web: `apps/web/` (`@waytogether/web`)
+## Web: `apps/web/` (`@wayfinder/web`)
 
 - Svelte 5 with Vite and TypeScript in `strict` mode (`noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax`).
 - Client-side hash routing (for example `#/trips`), so no server rewrite rules are needed on Cloudflare Pages. The router library is still open; decide it before the second page.
@@ -22,7 +22,7 @@ The planned dependency set lives in `docs/dependency-plan.md`. The manifests in 
 - Fonts through Fontsource (Fraunces, Inter, Caveat), icons through Lucide Svelte components, per `.kiro/specs/styling.md`.
 - Tooling: ESLint with `eslint-plugin-svelte`, Prettier with `prettier-plugin-svelte`, `svelte-check` for type checks, Vitest for unit tests, Playwright for end-to-end tests, `fast-check` for property-based tests.
 
-## Backend: `services/backend/` (`@waytogether/backend`)
+## Backend: `services/backend/` (`@wayfinder/backend`)
 
 - NestJS 11 on the Fastify adapter, in TypeScript with CommonJS modules.
 - `@nestjs/config` for settings, `@nestjs/throttler` for rate limits, `@fastify/helmet` for security headers, `class-validator` and `class-transformer` for request validation.
@@ -40,7 +40,7 @@ The planned dependency set lives in `docs/dependency-plan.md`. The manifests in 
 
 - PostgreSQL with the PostGIS extension is the primary and only relational store. Production runs on Neon; development uses SQLite, and test suites use both (see below).
 - Development and unit tests run on SQLite. Spatial queries and anything that depends on PostGIS run on PostgreSQL only. SQLite has no PostGIS `geography` or GiST indexes.
-- Schema changes are numbered SQL migrations in `databases/postgres/migrations/`, applied by a migration runner chosen by the architect.
+- Schema changes are edited in place in `databases/postgres/migrations/` until the first production deploy (requirements 24.27). From that deploy, each change is a new numbered SQL migration with a rollback, applied by a migration runner chosen by the architect.
 
 ## AI: `services/ai/` (deferred)
 
@@ -60,4 +60,4 @@ Each package exposes the same script names so agents can work across them withou
 - `build`: produce the artifact.
 - `test`: run the test suite (only when tests exist for the change).
 
-Run them through pnpm filters from the root, for example `pnpm --filter @waytogether/web typecheck` or `pnpm --filter @waytogether/backend build`.
+Run them through pnpm filters from the root, for example `pnpm --filter @wayfinder/web typecheck` or `pnpm --filter @wayfinder/backend build`.

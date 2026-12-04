@@ -1,6 +1,6 @@
 ---
 name: nestjs-endpoint-development
-description: Add or change NestJS endpoints in services/backend to implement WayTogether contracts. Use when writing controllers, DTOs, services, or database access for an API operation.
+description: Add or change NestJS endpoints in services/backend to implement Wayfinder contracts. Use when writing controllers, DTOs, services, or database access for an API operation.
 ---
 
 # NestJS Endpoint Development
@@ -8,7 +8,7 @@ description: Add or change NestJS endpoints in services/backend to implement Way
 ## Authority
 
 - The operation is defined in `packages/contracts/openapi.yaml`. Implementation must match it exactly.
-- Behavior, auth roles, rate limits, and privacy rules come from statements in `.kiro/specs/waytogether-trip-planner/requirements.md`.
+- Behavior, auth roles, rate limits, and privacy rules come from statements in `.kiro/specs/wayfinder-trip-planner/requirements.md`.
 
 ## When to use
 
@@ -23,7 +23,7 @@ Implementing a new or changed operation from `packages/contracts/openapi.yaml`.
 5. **Persist safely.** Use the `pg` pool from `src/db/`. Raw SQL with bound parameters only (`$1`, `$2`). No ORM.
 6. **Map errors.** Throw domain errors in services and convert them to the shared shape `{ "error": { "code", "message" } }` in one exception filter, not per route.
 7. **Enforce access.** Add the role guard to every trip operation (requirements 13.3), and keep the throttler settings per endpoint group (section 10).
-8. **Check.** Run `pnpm --filter @waytogether/backend lint`, `typecheck`, and `build`, and start the app to confirm the operation appears in the NestJS OpenAPI output with the expected shape.
+8. **Check.** Run `pnpm --filter @wayfinder/backend lint`, `typecheck`, and `build`, and start the app to confirm the operation appears in the NestJS OpenAPI output with the expected shape.
 
 ## Checks
 

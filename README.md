@@ -1,6 +1,6 @@
-# WayTogether
+# Wayfinder
 
-WayTogether is a group trip planner. A group shares one plan, adds places and dates, compares ways to travel between stops, and edits the plan together on the web, Android, and iOS.
+Wayfinder is a group trip planner. A group shares one plan, adds places and dates, compares ways to travel between stops, and edits the plan together on the web, Android, and iOS.
 
 This project was built for the Kiroween 2026 Hackathon.
 

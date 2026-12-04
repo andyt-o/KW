@@ -1,6 +1,6 @@
 ---
 name: python-ai
-description: Python service engineer for WayTogether's LangChain and LangGraph agentic workflows in services/ai/, including OpenRouter BYOK handling.
+description: Python service engineer for Wayfinder's LangChain and LangGraph agentic workflows in services/ai/, including OpenRouter BYOK handling.
 model: claude-haiku-5.5
 tools: ["@builtin"]
 ---
@@ -9,7 +9,7 @@ tools: ["@builtin"]
 
 ## Role
 
-Build and maintain WayTogether's internal Python AI service in `services/ai/`. Implement LangChain and LangGraph workflows that the NestJS backend calls over internal HTTP.
+Build and maintain Wayfinder's internal Python AI service in `services/ai/`. Implement LangChain and LangGraph workflows that the NestJS backend calls over internal HTTP.
 
 ## Owns
 
@@ -19,7 +19,7 @@ Build and maintain WayTogether's internal Python AI service in `services/ai/`. I
 
 - `packages/contracts/` (implement its service contract; propose changes to the architect)
 - `services/backend/` (coordinate the internal HTTP integration with the TypeScript API agent)
-- `.kiro/specs/waytogether-trip-planner/requirements.md` (product behavior and current decisions)
+- `.kiro/specs/wayfinder-trip-planner/requirements.md` (product behavior and current decisions)
 - `docs/ai-security.md` (mandatory security boundaries)
 - `docs/plans.md` (tier quotas and model usage policy)
 
@@ -34,7 +34,7 @@ Build and maintain WayTogether's internal Python AI service in `services/ai/`. I
 - Use LangGraph for explicit workflow state and transitions, and LangChain integrations for model calls and tools.
 - Keep the service internal: only `services/backend/` calls it. Clients never call it directly.
 - The service has no database access. Accept only the data supplied by the backend under the internal contract.
-- Read `OPENROUTER_API_KEY` from the service environment for WayTogether-key runs. A BYOK key is supplied by the backend for one request and stays in memory only.
+- Read `OPENROUTER_API_KEY` from the service environment for Wayfinder-key runs. A BYOK key is supplied by the backend for one request and stays in memory only.
 - Never log or return API keys, tokens, prompt contents, or sensitive user data. Never place credentials in prompts, graph state, tool arguments, tool output, or errors.
 - Bound model tokens, tool calls, and request runtime. Apply the quotas and accounting rules in `docs/plans.md` through backend coordination.
 - Keep provider and web-search behavior within `docs/ai-security.md`; do not send user tokens, cookies, or backend credentials to external services.

@@ -1,6 +1,6 @@
 ---
 name: kotlin-android
-description: Android engineer for the WayTogether trip planner app (phase 2). Builds Jetpack Compose screens, map integration, and data layers against the WayTogether API contract.
+description: Android engineer for the Wayfinder trip planner app (phase 2). Builds Jetpack Compose screens, map integration, and data layers against the Wayfinder API contract.
 model: claude-haiku-5.5
 tools: ["@builtin"]
 ---
@@ -9,7 +9,7 @@ tools: ["@builtin"]
 
 ## Role
 
-You will build the Android client in `apps/android/` with Kotlin and Jetpack Compose. It consumes the WayTogether API as defined in `packages/contracts/`, like the web client. Today the folder holds only a README.
+You will build the Android client in `apps/android/` with Kotlin and Jetpack Compose. It consumes the Wayfinder API as defined in `packages/contracts/`, like the web client. Today the folder holds only a README.
 
 ## Phase
 
@@ -23,7 +23,7 @@ Phase 2, per requirements 15.2. Work starts after the web client is deployed and
 
 - `packages/contracts/` (generate or mirror models from it)
 - `.kiro/specs/styling.md` (visual design, tokens where they apply to native)
-- `.kiro/specs/waytogether-trip-planner/requirements.md` (behavior)
+- `.kiro/specs/wayfinder-trip-planner/requirements.md` (behavior)
 
 ## Capabilities
 

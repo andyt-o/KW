@@ -18,14 +18,14 @@ Rendering map tiles, adding markers or route overlays, or handling map interacti
 
 ## Steps
 
-1. **Load the style from the backend.** Request the style URL from the WayTogether API. Do not embed provider keys in the client bundle.
+1. **Load the style from the backend.** Request the style URL from the Wayfinder API. Do not embed provider keys in the client bundle.
 2. **Check the renderer first.** Call `supportsWebGL2()`. When it fails, render the "map unavailable" state and keep the rest of the page usable.
 3. **Create the map once.** Initialize MapLibre inside `$effect` with a bound element. Remove it when the effect tears down with `map.remove()`.
 4. **Manage overlays as data.** Add markers and route lines as GeoJSON sources and layers. Update the source data rather than recreating layers.
 5. **Handle events.** Debounce viewport requests to the API. Use `moveend`, not `move`, for fetches.
 6. **Respect privacy.** Request the user's location only after a user action. Round coordinates to the precision the feature needs before sending them to the API.
 7. **Degrade gracefully.** If tiles or the style fail to load, show a message in the map area and keep the plan and lists usable.
-8. **Check.** Run `pnpm --filter @waytogether/web lint`, `typecheck`, and `build`. Verify the map renders in a dev build and that the fallback appears when WebGL2 is disabled.
+8. **Check.** Run `pnpm --filter @wayfinder/web lint`, `typecheck`, and `build`. Verify the map renders in a dev build and that the fallback appears when WebGL2 is disabled.
 
 ## Checks
 

@@ -18,7 +18,7 @@ Showing a map, placing markers or route overlays, or requesting the user's locat
 ## Steps
 
 1. **Choose the renderer.** Use MapLibre Native (open source).
-2. **Get the style from the backend.** Fetch style or tile configuration from the WayTogether API. Do not put provider keys in `Info.plist` or the binary.
+2. **Get the style from the backend.** Fetch style or tile configuration from the Wayfinder API. Do not put provider keys in `Info.plist` or the binary.
 3. **Request permission at the right time.** Show an in-app explanation first, then call `CLLocationManager.requestWhenInUseAuthorization()`. Add the usage string to `Info.plist`, written for the user.
 4. **Handle denial.** If permission is denied, the feature shows a clear path to Settings and keeps working without location.
 5. **Reduce precision.** Round coordinates to the precision the feature needs before sending them to the API.

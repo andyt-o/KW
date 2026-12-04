@@ -1,6 +1,6 @@
 ---
 name: testing
-description: Test engineer for WayTogether. Runs lint, type checks, unit tests, and Playwright end-to-end tests with screenshots inside the Daytona sandbox, and reports failures to the owning agent.
+description: Test engineer for Wayfinder. Runs lint, type checks, unit tests, and Playwright end-to-end tests with screenshots inside the Daytona sandbox, and reports failures to the owning agent.
 model: claude-haiku-5.5
 tools: ["@builtin"]
 ---
@@ -9,7 +9,7 @@ tools: ["@builtin"]
 
 ## Role
 
-You verify the WayTogether monorepo. You run the shared `lint`, `typecheck`, `test`, and `build` scripts and the Playwright suite in `apps/web/e2e/`, preferably inside the Daytona sandbox, and you report results with exact command output. You do not fix product code; you report each failure with the file, the command, and the error so the owning agent can fix it.
+You verify the Wayfinder monorepo. You run the shared `lint`, `typecheck`, `test`, and `build` scripts and the Playwright suite in `apps/web/e2e/`, preferably inside the Daytona sandbox, and you report results with exact command output. You do not fix product code; you report each failure with the file, the command, and the error so the owning agent can fix it.
 
 ## Owns
 
@@ -29,6 +29,6 @@ You verify the WayTogether monorepo. You run the shared `lint`, `typecheck`, `te
 
 ## Working principles
 
-- Run commands through pnpm filters, for example `pnpm --filter @waytogether/web test:e2e`.
+- Run commands through pnpm filters, for example `pnpm --filter @wayfinder/web test:e2e`.
 - Report counts and the summary line of each command, plus the first error of each failure.
 - Do not commit. Do not install packages beyond what the lockfile declares (`pnpm install --frozen-lockfile`) and Playwright's Chromium browser.

@@ -1,126 +1,103 @@
-# Global & Regional Mapping APIs
+# Mapping APIs in Use
 
-Reference of mapping, geocoding, and routing APIs covering the entire globe.
+APIs that Wayfinder has accounts or keys for. Keys are stored in `.env` and listed by variable name in `docs/map-provider-keys.md`. Quotas were read from each provider's console on the dates in `docs/map-provider-keys.md`, and they change, so check the console before relying on them.
 
-## Global (Default)
-* **OpenStreetMap + MapLibre (tiles / OSRM / Nominatim)**
-  * **Free Tier:** Free (open-source; public endpoints are rate-limited).
-  * **Account Required:** No (self-hosted or public demo).
-  * **Notes:** Best open-source fallback; limited POI detail in some restricted regions.
-* **Google Maps Platform**
-  * **Free Tier:** Yes (per-SKU monthly free cap: 10,000 Essentials, 5,000 Pro, 1,000 Enterprise).
-  * **Account Required:** Yes (billing account).
-  * **Notes:** Best global coverage; restricted or blocked in `CN`, `KR`, `IR`, `VN`, `CU`, `SY`, `KP`.
-* **Google Maps Embed API**
-  * **Free Tier:** Free (unlimited standard map embeds).
-  * **Account Required:** Yes (API key / billing account).
-  * **Notes:** Simple iframe-based map display; no advanced SDK customization or programmatic routing.
+## Open source (default)
+
+* **OpenStreetMap, MapLibre, OSRM, Nominatim**
+  * Quota: none for open source. Public endpoints are rate-limited.
+  * Account required: no.
+  * Key: none.
+  * Use: default renderer (MapLibre GL JS) and fallback for geocoding and routing.
+  * Notes: limited point-of-interest detail in some regions.
+
+## Hosted providers
+
 * **Mapbox**
-  * **Free Tier:** Yes (50,000 web loads/month).
-  * **Account Required:** Yes.
-  * **Notes:** Strong global vector tiles and routing; good coverage in Japan.
-* **MapTiler / Geoapify**
-  * **Free Tier:** Yes (limited monthly requests).
-  * **Account Required:** Yes.
-  * **Notes:** OSM-based hosted tiles, geocoding, and routing.
+  * Quota (monthly, card-free): 5,000 web map loads, 10,000 temporary geocoding, 10,000 Directions, 10,000 Matrix elements, 5,000 Search Box, 5,000 static images, 20,000 tile requests, 100 mobile users.
+  * Account required: yes. Active.
+  * Key: `MAPBOX_PUBLIC_TOKEN`. Public `pk.` token, browser-safe, still counts against the quota.
+  * Notes: strong global vector tiles and routing. Commercial, not open source.
 
-## North America & Europe
-* **HERE Maps**
-  * **Free Tier:** Yes (250,000 transactions/month).
-  * **Account Required:** Yes.
-  * **Notes:** Strong automotive, fleet, and EU/US enterprise coverage.
-* **TomTom**
-  * **Free Tier:** Yes (2,500 requests/day).
-  * **Account Required:** Yes.
-  * **Notes:** Strong automotive, traffic, and EU/US enterprise coverage.
+* **MapTiler**
+  * Quota (monthly): 100,000 API requests, 5,000 map sessions, 1,000 search sessions, 2,000 3D sessions, 1 key, 5 GB storage.
+  * Account required: yes. Active.
+  * Key: `MAPTILER_API_KEY`.
+  * Notes: OSM-based hosted tiles, geocoding, and routing. Keep calls on the backend unless browser use is decided.
 
-## Mainland China (`CN`)
-* **Amap (Gaode)**
-  * **Free Tier:** Yes (verified dev: 1,500,000 JS map loads/month).
-  * **Account Required:** Yes (Chinese phone number + ID or business license).
-  * **Notes:** Uses `GCJ-02` coordinates; foreign map servers are blocked.
-* **Baidu Maps**
-  * **Free Tier:** Yes (daily quota for verified developers).
-  * **Account Required:** Yes (Chinese phone number + ID or business license).
-  * **Notes:** Uses `BD-09` coordinates.
-* **Tencent Location Service**
-  * **Free Tier:** Yes (quota-based).
-  * **Account Required:** Yes (Chinese verification).
-  * **Notes:** Uses `GCJ-02`; tightly integrated with WeChat.
+* **Geoapify**
+  * Quota: 3,000 credits per day (about 90,000 per month), 5 requests per second, soft limits.
+  * Account required: yes. Active.
+  * Key: `GEOAPIFY_API_KEY`.
+  * Notes: OSM-based geocoding and routing. Keep calls on the backend.
 
-## South Korea (`KR`)
-* **Naver Maps**
-  * **Free Tier:** Yes (300,000 loads/month, capped at 25,000/day).
-  * **Account Required:** Yes (Korean phone/verification).
-  * **Notes:** High-precision local data; Google lacks turn-by-turn navigation.
-* **Kakao Maps**
-  * **Free Tier:** Yes (300,000 loads/day, 100,000 search calls/day).
-  * **Account Required:** Yes.
-  * **Notes:** Strong local POI and address search.
-* **TMAP**
-  * **Free Tier:** Paid (limited or no free tier).
-  * **Account Required:** Yes.
-  * **Notes:** Dominant vehicle navigation and real-time traffic.
-
-## Iran (`IR`)
-* **Neshan**
-  * **Free Tier:** Yes (daily developer limits).
-  * **Account Required:** Yes (`+98` phone number + national ID).
-  * **Notes:** Persian geocoding, POI search, and traffic routing.
-* **Balad / Parsimap**
-  * **Free Tier:** Free starter quota (Balad); Paid (Parsimap).
-  * **Account Required:** Yes.
-  * **Notes:** Local POIs and municipal GIS.
-
-## Russia & CIS (`RU`, `BY`, `KZ`)
-* **Yandex Maps (MapKit)**
-  * **Free Tier:** Yes (up to 1,000 DAU for non-commercial apps).
-  * **Account Required:** Yes.
-  * **Notes:** Deep Russia/CIS coverage; commercial license required for paid or high-DAU apps.
-* **2GIS**
-  * **Free Tier:** Free demo key; Paid packages.
-  * **Account Required:** Yes.
-  * **Notes:** Building-entrance and indoor navigation.
-
-## Vietnam (`VN`)
 * **Vietmap**
-  * **Free Tier:** Yes (60,000 transactions on signup, no card required).
-  * **Account Required:** Yes.
-  * **Notes:** Detailed ward/alley (*hẻm*) addressing and traffic data.
-* **Goong**
-  * **Free Tier:** Yes ($100 starter credit).
-  * **Account Required:** Yes.
-  * **Notes:** Google-compatible REST API.
+  * Quota: 60,000 transactions in one pool that does not refill. Daily caps: 200 per day for most APIs, 5,000 per day for Tile, and 100 per day for TSP, VRP, Matrix, Isochrone, and Place.
+  * Account required: yes. Trial project, both keys active.
+  * Keys: `VIETMAP_API_KEY` (default consumer) and `VIETMAP_TILE_KEY` (public tile consumer).
+  * Notes: detailed ward and alley (*hẻm*) addressing and traffic data in Vietnam. Backend use only, per the Vietmap console. The 200-per-day cap is low for user-facing search, so cache results.
 
-## India (`IN`)
-* **MapmyIndia (Mappls)**
-  * **Free Tier:** Yes (free starter tier).
-  * **Account Required:** Yes.
-  * **Notes:** Hyper-local eLoc and house-level geocoding.
-* **Ola Maps**
-  * **Free Tier:** Yes (high monthly developer allowance).
-  * **Account Required:** Yes.
-  * **Notes:** Built on OSM and ride-hailing telemetry.
+## Travel and location APIs
 
-## Japan (`JP`)
-* **Yahoo! Japan Maps (YOLP) / ZENRIN**
-  * **Free Tier:** Limited / Paid.
-  * **Account Required:** Yes (Japanese Yahoo! ID or corporate registration).
-  * **Notes:** Detailed block addressing and train station exits.
+Backend use only.
 
-## Cuba, Syria & North Korea (`CU`, `SY`, `KP`)
-* **Self-hosted OSM + MapLibre + OSRM**
-  * **Free Tier:** Free (open-source).
-  * **Account Required:** No.
-  * **Notes:** No major commercial local APIs; Google Maps Platform is prohibited.
+* **Travelpayouts**
+  * Quota: no numeric quota shown in the console. Program data may need program connections.
+  * Key: `TRAVELPAYOUTS_TOKEN`.
 
-## Routing Pattern
+* **OpenSky**
+  * Quota: 4,000 credits per day (Standard).
+  * Key: `OPENSKY_CLIENT_ID` and `OPENSKY_CLIENT_SECRET`.
+  * Notes: access tokens expire after 30 minutes. Refresh them in memory and do not store them in the database.
 
-Route by `ISO 3166-1 alpha-2` country code:
-* `CN` → Amap / Baidu
-* `KR` → Naver / Kakao
-* `IR` → Neshan / Balad
-* `VN` → Goong / Vietmap
-* `RU` / `BY` / `KZ` → Yandex / 2GIS
-* `CU` / `SY` / `KP` → Self-hosted OSM (Nominatim + OSRM)
-* `Default (Global)` → Google Maps, Mapbox, MapTiler/Geoapify, or OSM
+* **Aviationstack**
+  * Quota: 100 requests per month (Free).
+  * Key: `AVIATIONSTACK_API_KEY`.
+
+* **Foursquare**
+  * Quota: sandbox account, no numeric call quota shown.
+  * Key: `FOURSQUARE_API_KEY`.
+
+No key needed, and no quota shown in our checks: adsb.lol, Open-Meteo, Frankfurter, countries.dev.
+
+Not yet issued:
+
+* **Ticketmaster**: if approved, 5,000 calls per day at 5 requests per second. Key: `TICKETMASTER_API_KEY`.
+* **AirLabs**: waitlisted. Key: `AIRLABS_API_KEY`.
+* **OpenTripMap**: if registered, 5,000 requests per day and 10 per second on Free. Key: `OPENTRIPMAP_API_KEY`.
+* **HERE**: needs billing details. Key: `HERE_API_KEY`.
+* **REST Countries**: decision pending.
+
+## AI model provider
+
+* **OpenRouter**
+  * Quota: pay per token from account credit. Wayfinder's own key covers up to $1.00 per paid user per month (`docs/plans.md`).
+  * Key: `OPENROUTER_API_KEY`. Used only by `services/ai`, through the backend. BYOK keys are per user and never go in `.env`.
+  * Web search: enabled through the web plugin or the `:online` suffix. OpenRouter runs the search, using native search for Anthropic, OpenAI, and Perplexity models, and Exa for most others. Verify the current engine list before relying on it.
+
+## Routing by region
+
+Route each request by ISO 3166-1 alpha-2 country code:
+
+* `VN`: Vietmap
+* All other regions: Mapbox, MapTiler, Geoapify, or OSM, chosen by the backend adapter
+
+Adding a regional provider means adding its key to `.env.example` and a row in this file first.
+
+## AI service
+
+* Web search: OpenRouter web plugin, called from `services/ai` (`packages/contracts/ai-service.yaml`).
+  * Engine: default by model. Anthropic, OpenAI, and Perplexity models use their native search. Other models use Exa, Gemini included, unless `"engine": "native"` is set.
+  * `max_results`: 5.
+  * Domain filters: none initially (`include_domains` and `exclude_domains` unset). Test each engine before adding filters.
+  * Per-request cap: 2 web searches (`AI_MAX_WEB_SEARCHES`).
+
+## Unlimited free tiers (requirements 24.29.13)
+
+A provider that describes its API as unlimited for free use is provided free to every user, with no plan gating. Provider terms and section 10 limits still apply. As of draft 11, no listed provider is confirmed as unlimited.
+
+- Open, public endpoints with no quota (not unlimited, rate limited): OpenStreetMap tiles, MapLibre, OSRM, and Nominatim.
+- No quota shown, verify with the provider before relying on it: adsb.lol, Open-Meteo, Frankfurter, and countries.dev.
+- No numeric quota stated: Travelpayouts and Foursquare.
+- Numeric quota, so not unlimited: Mapbox, MapTiler, Geoapify, Vietmap, OpenSky, Aviationstack, Ticketmaster, and OpenTripMap.
+- Pay per token: OpenRouter.

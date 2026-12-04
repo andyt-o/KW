@@ -12,7 +12,7 @@ This is a monorepo. Each top-level area has one owner agent (see `AGENTS.md`).
 - `services/backend/`: NestJS service on Fastify. Controllers, services, providers, and database access live under `src/`, in modules `src/api/`, `src/services/`, `src/providers/`, and `src/db/`. Owner: `typescript-api`.
 - `services/ai/`: deferred Python microservice. Holds only a README until the LLM endpoint starts. Owner: `typescript-api` until a Python agent exists.
 - `packages/contracts/`: `openapi.yaml` is the HTTP contract, and `schemas/` holds shared JSON Schema files. Owner: `architect`.
-- `databases/postgres/`: `migrations/` (numbered SQL files, append-only) and `seeds/` (development data only). Owner: `database`.
+- `databases/postgres/`: `migrations/` (schema files, edited in place until the first production deploy, then numbered append-only migrations) and `seeds/` (development data only). Owner: `database`.
 - `apps/android/`: Compose client, phase 2. Holds only a README for now. Modules will be split into `feature-<name>` and `core-<name>`. Owner: `kotlin-android`.
 - `apps/ios/`: SwiftUI client, phase 3. Holds only a README for now. Feature code will go in `Sources/`, tests in `Tests/`. Owner: `swift-ios`.
 - `docs/`: reference material: the dependency plan, page plan, provider catalog, and key status.

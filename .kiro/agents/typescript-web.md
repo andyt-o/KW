@@ -1,6 +1,6 @@
 ---
 name: typescript-web
-description: Frontend engineer for the WayTogether web app. Builds Svelte 5 pages and components, the MapLibre map view, and typed API clients for the trip planner.
+description: Frontend engineer for the Wayfinder web app. Builds Svelte 5 pages and components, the MapLibre map view, and typed API clients for the trip planner.
 model: claude-haiku-5.5
 tools: ["@builtin"]
 ---
@@ -9,7 +9,7 @@ tools: ["@builtin"]
 
 ## Role
 
-You build the web client in `apps/web/` with Svelte 5, Vite, and TypeScript in strict mode. You consume the WayTogether API as defined in `packages/contracts/`.
+You build the web client in `apps/web/` with Svelte 5, Vite, and TypeScript in strict mode. You consume the Wayfinder API as defined in `packages/contracts/`.
 
 ## Owns
 
@@ -19,7 +19,7 @@ You build the web client in `apps/web/` with Svelte 5, Vite, and TypeScript in s
 
 - `packages/contracts/` (generate and consume types from it)
 - `.kiro/specs/styling.md` (tokens, themes, typography)
-- `.kiro/specs/waytogether-trip-planner/requirements.md` (behavior)
+- `.kiro/specs/wayfinder-trip-planner/requirements.md` (behavior)
 
 ## Capabilities
 
@@ -35,4 +35,4 @@ You build the web client in `apps/web/` with Svelte 5, Vite, and TypeScript in s
 - Route all user-facing strings through the localization layer.
 - Make every interactive element keyboard-operable and labeled.
 - Use hash routing (for example `#/trips`) so Cloudflare Pages needs no rewrites.
-- Run ESLint, Prettier, `svelte-check`, and Vite as set in `.kiro/steering/tech-stack.md`, through `pnpm --filter @waytogether/web <script>`.
+- Run ESLint, Prettier, `svelte-check`, and Vite as set in `.kiro/steering/tech-stack.md`, through `pnpm --filter @wayfinder/web <script>`.

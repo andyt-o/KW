@@ -18,7 +18,7 @@ Showing a map, placing markers or route overlays, or requesting the device locat
 ## Steps
 
 1. **Choose the renderer.** Use the MapLibre Android SDK, per the provider decision in `docs/api_list.md`.
-2. **Get the style from the backend.** Fetch style or tile configuration from the WayTogether API. Do not put provider keys in `AndroidManifest.xml`, `strings.xml`, or a committed `local.properties`.
+2. **Get the style from the backend.** Fetch style or tile configuration from the Wayfinder API. Do not put provider keys in `AndroidManifest.xml`, `strings.xml`, or a committed `local.properties`.
 3. **Request permission at the right time.** Show a rationale first, then request `ACCESS_COARSE_LOCATION` or `ACCESS_FINE_LOCATION` with the Activity Result API.
 4. **Handle denial.** Support both "denied" and "permanently denied". Keep the feature usable without location.
 5. **Reduce precision.** Use coarse location when the feature allows it. Round coordinates before sending them to the API.
