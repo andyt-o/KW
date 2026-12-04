@@ -84,9 +84,6 @@ async def route(
     to_latitude: float,
     to_longitude: float,
 ) -> dict[str, object] | None:
-    coordinates = (from_latitude, from_longitude, to_latitude, to_longitude)
-    if not all(math.isfinite(value) for value in coordinates):
-        return None
     if mode == "walk":
         return await _walk(from_latitude, from_longitude, to_latitude, to_longitude)
     return await _vehicle(from_latitude, from_longitude, to_latitude, to_longitude)

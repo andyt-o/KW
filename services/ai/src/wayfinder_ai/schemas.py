@@ -94,7 +94,7 @@ class Usage(Strict):
     costMicroUsd: Annotated[int, Field(ge=0)]
     toolCalls: Annotated[int, Field(ge=0)]
     webSearches: Annotated[int, Field(ge=0)]
-    keySource: Literal["waytogether", "byok"]
+    keySource: Literal["wayfinder", "byok"]
 
 
 class Source(Strict):
@@ -160,42 +160,3 @@ class DiscoverAssistResponse(Strict):
     requestId: UUID
     results: Annotated[list[DiscoverResult], Field(max_length=100)]
     usage: Usage
-
-
-class PlaceChoice(BaseModel):
-    evidenceId: int = Field(description="Id of a place or web item from the evidence list.")
-    name: str | None = Field(
-        default=None,
-        max_length=200,
-        description="Required only for web items: the place name stated in that source.",
-    )
-    rationale: str = Field(min_length=1, max_length=500)
-
-
-class PromotionChoice(BaseModel):
-    evidenceId: int = Field(description="Id of a web item from the evidence list.")
-    title: str = Field(min_length=1, max_length=200)
-    placeName: str = Field(min_length=1, max_length=200)
-    validFrom: date | None = None
-    validTo: date | None = None
-
-
-class TransportChoice(BaseModel):
-    evidenceId: int = Field(description="Id of a route or flight item from the evidence list.")
-    summary: str = Field(min_length=1, max_length=500)
-
-
-class MapAssistDraft(BaseModel):
-    proposals: list[PlaceChoice] = Field(default_factory=list)
-    promotions: list[PromotionChoice] = Field(default_factory=list)
-    transport: list[TransportChoice] = Field(default_factory=list)
-
-
-class DiscoverPick(BaseModel):
-    mapId: str
-    score: float
-    reason: str = Field(max_length=500)
-
-
-class DiscoverDraft(BaseModel):
-    results: list[DiscoverPick] = Field(default_factory=list)

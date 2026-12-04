@@ -3,7 +3,7 @@ from collections.abc import Awaitable, Callable
 
 from wayfinder_ai.mcp_toolkit.http import ProviderError, get_json
 from wayfinder_ai.mcp_toolkit.keys import provider_key
-from wayfinder_ai.mcp_toolkit.sanitize import clean_number, clean_text
+from wayfinder_ai.mcp_toolkit.sanitize import clean_identifier, clean_number, clean_text
 
 MAX_RESULTS = 3
 NAME_LIMIT = 200
@@ -84,7 +84,7 @@ def make_place(
         "address": _text(address, ADDRESS_LIMIT) or None,
         "latitude": lat,
         "longitude": lon,
-        "providerRef": _ref(provider_ref) or None,
+        "providerRef": _ref(provider_ref),
     }
 
 
@@ -107,14 +107,15 @@ def _text(value: object, limit: int) -> str:
     return clean_text(value, limit)
 
 
-def _ref(value: object) -> str:
+def _ref(value: object) -> str | None:
     if isinstance(value, bool):
-        return ""
+        return None
     if isinstance(value, int):
         value = str(value)
     if not isinstance(value, str):
-        return ""
-    return "".join(ch for ch in value if ch.isprintable()).strip()[:REF_LIMIT]
+        return None
+    text = "".join(ch for ch in value if ch.isprintable()).strip()[:REF_LIMIT]
+    return clean_identifier(text, REF_LIMIT)
 
 
 async def _vietmap_search(query: str, key: str) -> list[dict[str, object]]:

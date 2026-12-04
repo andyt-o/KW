@@ -18,7 +18,7 @@ from ..schemas import (
     Usage,
 )
 from .common import UNTRUSTED_RULE, ensure_completion_budget, wrap_untrusted
-from .drafts import DISCOVER_MAX_RESULTS, DiscoverDraft
+from .drafts import DiscoverDraft
 from .prompts import DISCOVER_SYSTEM
 
 logger = logging.getLogger("wayfinder_ai")
@@ -76,7 +76,7 @@ def _validate(draft: DiscoverDraft, known_ids: set[str]) -> list[DiscoverResult]
         seen.add(map_id)
         results.append(DiscoverResult(mapId=map_id, score=_clamp_score(pick.score), reason=reason))
     results.sort(key=lambda result: result.score, reverse=True)
-    return results[:DISCOVER_MAX_RESULTS]
+    return results
 
 
 def _usage(settings: Settings, access: ModelAccess, records: list[UsageRecord]) -> Usage:

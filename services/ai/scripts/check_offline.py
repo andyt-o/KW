@@ -12,6 +12,7 @@ import httpx
 from wayfinder_ai.config import get_settings
 from wayfinder_ai.main import app
 from wayfinder_ai.mcp_client import ToolHost
+from wayfinder_ai.mcp_toolkit.keys import known_secrets
 
 CLEARED_ENV = (
     "OPENROUTER_API_KEY",
@@ -43,6 +44,7 @@ def isolate_environment() -> str:
     os.environ["AI_SERVICE_SECRET"] = secret
     for name in CLEARED_ENV:
         os.environ[name] = ""
+    known_secrets.cache_clear()
     return secret
 
 

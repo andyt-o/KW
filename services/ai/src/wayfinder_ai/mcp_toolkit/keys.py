@@ -1,5 +1,6 @@
 # Reads provider API keys from the environment for the MCP provider tools in mcp_toolkit/providers.
 import os
+from functools import lru_cache
 
 SECRET_ENV_NAMES = (
     "VIETMAP_API_KEY",
@@ -18,6 +19,7 @@ def provider_key(name: str) -> str | None:
     return value
 
 
-def known_secrets() -> list[str]:
+@lru_cache(maxsize=1)
+def known_secrets() -> tuple[str, ...]:
     values = (os.environ.get(name, "").strip() for name in SECRET_ENV_NAMES)
-    return [value for value in values if len(value) >= MIN_SECRET_LENGTH]
+    return tuple(value for value in values if len(value) >= MIN_SECRET_LENGTH)

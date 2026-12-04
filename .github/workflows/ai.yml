@@ -47,6 +47,8 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run python scripts/check_offline.py
+      - run: uv run pytest -q
+      - run: uv run python scripts/bench.py --iterations 20
 
   ai-live:
     needs: ai-offline
@@ -65,7 +67,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Require the OpenRouter secret
-        working-directory: .
         run: |
           if [ -z "$OPENROUTER_API_KEY" ]; then
             echo "::error::Repository secret OPENROUTER_API_KEY is not set."

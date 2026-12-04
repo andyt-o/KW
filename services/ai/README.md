@@ -52,9 +52,19 @@ The Python AI service is in active production development as the internal agenti
 - Each step is counted. A failing step (exception, non-200 response, or an empty `results` list from discover-assists) prints `FAILED`, and the script ends with `summary: N/M ok` and exits 1.
 - `--map-timeout-ok` reports a map-assists `BUDGET_EXCEEDED` (HTTP 429) as `WARN`. A WARN step counts as ok in the summary.
 
-## CI
+## Tests and benchmark
 
-- Pull requests: `uv run python scripts/check_offline.py`. It needs no secrets and makes no network calls. It sets a random `AI_SERVICE_SECRET`, clears the model and provider keys, runs the FastAPI app in-process, and checks `/health`, the 401, 422, and 503 error responses, and the five MCP tool names. It exits 1 if any check fails. No pull-request job runs it yet; `.github/workflows/ci.yml` has no AI job.
+- `uv run pytest -q` runs the suite in `tests/` (98 tests). It uses a fake chat model and fake MCP tools, so it needs no keys and makes no network calls. Config is in `[tool.pytest.ini_options]` in `pyproject.toml`.
+- `tests/conftest.py` provides the fixtures: a clean provider environment, `wire` to swap in the fake model and tools, and `post` to call the app in-process. `tests/fakes.py` holds the canned requests and replies, and `scripts/bench.py` reuses it.
+- `uv run python scripts/bench.py` runs 19 offline cases (validation, serialization, sanitizer, tool and draft parsing, graph runs, model construction, and the HTTP routes) and prints ops/sec, p50, and p95. Options: `--iterations N`, `--only SUBSTR`, `--json PATH`, `--profile NAME` (cProfile of one case).
+- The bench needs no keys. It clears provider keys from the environment and replaces the chat model, but it still runs BYOK and Wayfinder key selection.
+
+## CI (`.github/workflows/ai.yml`)
+
+- Runs on pushes and pull requests to `main`, weekly (Monday 06:00 UTC), and on manual dispatch with `model` and `run_timeout_seconds` inputs. The model can also be set with the repository variable `OPENROUTER_MODEL`.
+- `ai-offline` (no secrets): `uv sync --locked`, `ruff check`, `ruff format --check`, `scripts/check_offline.py`, `pytest -q`, and `scripts/bench.py --iterations 20` as a smoke run with no timing thresholds.
+- `check_offline.py` makes no network calls. It sets a random `AI_SERVICE_SECRET`, clears the model and provider keys, runs the FastAPI app in-process, and checks `/health`, the 401, 422, and 503 error responses, and the five MCP tool names. It exits 1 if any check fails.
+- `ai-live`: `smoke_tools.py` and `smoke_model.py --quick --with-map`. Needs the secrets `OPENROUTER_API_KEY`, `GEOAPIFY_API_KEY`, `VIETMAP_API_KEY`, `FOURSQUARE_API_KEY`, and `TRAVELPAYOUTS_TOKEN`.
 - Live runs (manual or scheduled): `uv run python scripts/smoke_model.py --quick --with-map --map-timeout-ok`, with `OPENROUTER_API_KEY` supplied from a CI secret. Drop `--quick` for the full sequence.
 - Both scripts run from `services/ai/`. Neither one changes dependencies, so `uv` only reads `uv.lock`.
 
@@ -66,6 +76,7 @@ The project owner approved these changes for the service implementation:
 
 - `mcp>=1.30.0,<2` and `langchain-mcp-adapters>=0.3.2,<1`, for the MCP tool server (`src/wayfinder_ai/mcp_toolkit/`) and its LangChain client.
 - The `hatchling>=1.33.0,<2` build backend, with the wheel package set to `src/wayfinder_ai`.
+- `pytest>=9.2.0` as a development dependency in the `dev` group, for `tests/`. Added with `uv add --dev pytest`. No other package was added.
 
 Environment variable names and placeholder values are in `.env.example`. Copy it to `.env` and keep the real values out of git.
 

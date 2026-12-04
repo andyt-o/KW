@@ -1,8 +1,9 @@
 # Per-request OpenRouter chat model, structured-output methods, error mapping, and usage metering.
+import functools
 import json
 import logging
 import time
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import StrEnum
@@ -26,7 +27,7 @@ MAX_PROBLEM_CHARS = 300
 
 
 class KeySource(StrEnum):
-    WAYFINDER = "waytogether"
+    WAYFINDER = "wayfinder"
     BYOK = "byok"
 
 
@@ -44,23 +45,50 @@ class UsageRecord:
     cost_micro_usd: int = 0
 
 
+ModelConstructor = Callable[..., ChatOpenRouter]
+
+
+def _build_model(
+    constructor: ModelConstructor, model_name: str, api_key: str, max_tokens: int, effort: str
+) -> ChatOpenRouter:
+    return constructor(
+        model=model_name,
+        openrouter_api_key=SecretStr(api_key),
+        max_tokens=max_tokens,
+        max_retries=1,
+        app_title="Wayfinder AI",
+        reasoning={"effort": effort},
+    )
+
+
+@functools.lru_cache(maxsize=4)
+def _wayfinder_model(
+    constructor: ModelConstructor, model_name: str, api_key: str, max_tokens: int, effort: str
+) -> ChatOpenRouter:
+    return _build_model(constructor, model_name, api_key, max_tokens, effort)
+
+
 def build_model_access(settings: Settings, byok_key: str | None) -> ModelAccess:
     if byok_key:
-        key = SecretStr(byok_key)
+        model = _build_model(
+            ChatOpenRouter,
+            settings.OPENROUTER_MODEL,
+            byok_key,
+            settings.AI_MAX_COMPLETION_TOKENS,
+            settings.OPENROUTER_REASONING_EFFORT,
+        )
         source = KeySource.BYOK
     elif settings.OPENROUTER_API_KEY is not None:
-        key = settings.OPENROUTER_API_KEY
+        model = _wayfinder_model(
+            ChatOpenRouter,
+            settings.OPENROUTER_MODEL,
+            settings.OPENROUTER_API_KEY.get_secret_value(),
+            settings.AI_MAX_COMPLETION_TOKENS,
+            settings.OPENROUTER_REASONING_EFFORT,
+        )
         source = KeySource.WAYFINDER
     else:
         raise WayfinderError(ErrorCode.MODEL_UNAVAILABLE, "The AI model key is not configured.")
-    model = ChatOpenRouter(
-        model=settings.OPENROUTER_MODEL,
-        openrouter_api_key=key,
-        max_tokens=settings.AI_MAX_COMPLETION_TOKENS,
-        max_retries=1,
-        app_title="Wayfinder AI",
-        reasoning={"effort": settings.OPENROUTER_REASONING_EFFORT},
-    )
     return ModelAccess(
         model=model,
         key_source=source,
@@ -84,8 +112,6 @@ def _error_for_status(status: int, key_source: KeySource) -> WayfinderError:
 def translate_model_errors(key_source: KeySource) -> Iterator[None]:
     try:
         yield
-    except WayfinderError:
-        raise
     except OpenRouterError as exc:
         logger.warning("event=model.error status=%s key_source=%s", exc.status_code, key_source)
         raise _error_for_status(exc.status_code, key_source) from None
@@ -175,6 +201,7 @@ async def _structured_native[SchemaT: BaseModel](
     return parsed, usage
 
 
+@functools.cache
 def _json_instruction(schema: type[BaseModel]) -> str:
     compact = json.dumps(schema.model_json_schema(), ensure_ascii=True, sort_keys=True)
     return (

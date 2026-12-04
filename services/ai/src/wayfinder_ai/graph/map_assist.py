@@ -6,7 +6,7 @@ import logging
 import operator
 import time
 from dataclasses import dataclass
-from typing import Annotated, Any, Literal, TypedDict
+from typing import Annotated, Any, Literal, TypedDict, cast
 
 from langchain_core.messages import (
     AIMessage,
@@ -15,6 +15,7 @@ from langchain_core.messages import (
     SystemMessage,
     ToolMessage,
 )
+from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from pydantic import ValidationError
@@ -60,8 +61,8 @@ LOOP_TOOLS = ("geocode_place", "flight_prices")
 MAX_AGENT_TURNS = 2
 MAX_TRANSPORT_PAIRS = 2
 MAX_PROMOTION_STOPS = 2
-MAX_ITEMS = 20
 RECURSION_LIMIT = 60
+ASSIST_KEY = "assist"
 
 
 class MapAssistState(TypedDict):
@@ -155,6 +156,10 @@ def _context_text(request: MapAssistRequest) -> str:
     )
 
 
+def _assist(config: RunnableConfig) -> AssistContext:
+    return cast(AssistContext, config["configurable"][ASSIST_KEY])
+
+
 def _next_id(state: MapAssistState) -> int:
     return len(state["evidence"])
 
@@ -163,8 +168,9 @@ def _agent_seed(request: MapAssistRequest) -> list[BaseMessage]:
     return [SystemMessage(AGENT_SYSTEM), HumanMessage(_context_text(request))]
 
 
-def build_graph(ctx: AssistContext) -> Any:
-    async def gather(state: MapAssistState) -> dict[str, Any]:
+def _compile_graph() -> Any:
+    async def gather(state: MapAssistState, config: RunnableConfig) -> dict[str, Any]:
+        ctx = _assist(config)
         request = state["request"]
         intent = request.intent
         stops = request.map.stops
@@ -217,7 +223,8 @@ def build_graph(ctx: AssistContext) -> Any:
                         )
         return {"evidence": evidence, "tool_calls": tool_calls}
 
-    async def web(state: MapAssistState) -> dict[str, Any]:
+    async def web(state: MapAssistState, config: RunnableConfig) -> dict[str, Any]:
+        ctx = _assist(config)
         if ctx.access.key_source is KeySource.BYOK:
             return {}
         request = state["request"]
@@ -249,7 +256,8 @@ def build_graph(ctx: AssistContext) -> Any:
             usage.append(UsageRecord(cost_micro_usd=cost if isinstance(cost, int) else 0))
         return {"evidence": evidence, "usage": usage, "web_searches": web_searches}
 
-    async def agent(state: MapAssistState) -> dict[str, Any]:
+    async def agent(state: MapAssistState, config: RunnableConfig) -> dict[str, Any]:
+        ctx = _assist(config)
         prefix = [] if state["messages"] else _agent_seed(state["request"])
         history = [*state["messages"], *prefix]
         tools = [ctx.tools.get(name) for name in LOOP_TOOLS]
@@ -263,7 +271,8 @@ def build_graph(ctx: AssistContext) -> Any:
             "agent_turns": state["agent_turns"] + 1,
         }
 
-    async def tools(state: MapAssistState) -> dict[str, Any]:
+    async def tools(state: MapAssistState, config: RunnableConfig) -> dict[str, Any]:
+        ctx = _assist(config)
         last = state["messages"][-1]
         if not isinstance(last, AIMessage):
             raise WayfinderError(ErrorCode.INTERNAL_ERROR, "The tool loop lost its message.")
@@ -287,7 +296,8 @@ def build_graph(ctx: AssistContext) -> Any:
             )
         return {"messages": messages, "evidence": evidence, "tool_calls": tool_calls}
 
-    async def compose(state: MapAssistState) -> dict[str, Any]:
+    async def compose(state: MapAssistState, config: RunnableConfig) -> dict[str, Any]:
+        ctx = _assist(config)
         evidence = compact_evidence(compose_items(state["evidence"]))
         messages = [
             SystemMessage(COMPOSE_SYSTEM),
@@ -308,7 +318,8 @@ def build_graph(ctx: AssistContext) -> Any:
     def no_evidence(_: MapAssistState) -> dict[str, Any]:
         return {"draft": ComposeDraft()}
 
-    async def verify(state: MapAssistState) -> dict[str, Any]:
+    async def verify(state: MapAssistState, config: RunnableConfig) -> dict[str, Any]:
+        ctx = _assist(config)
         draft = state["draft"]
         if draft is None:
             raise WayfinderError(ErrorCode.MODEL_UNAVAILABLE, "The model returned no draft.")
@@ -332,7 +343,7 @@ def build_graph(ctx: AssistContext) -> Any:
                     ctx,
                     "geocode_place",
                     {
-                        "name": choice.name[:200],
+                        "name": choice.name,
                         "city": request.intent.city,
                         "country_code": request.map.countryCode,
                     },
@@ -371,9 +382,9 @@ def build_graph(ctx: AssistContext) -> Any:
             "tool_calls": tool_calls,
             "response": MapAssistResponse(
                 requestId=request.requestId,
-                proposals=proposals[:MAX_ITEMS],
-                promotions=promotions[:MAX_ITEMS],
-                transport=transport[:MAX_ITEMS],
+                proposals=proposals,
+                promotions=promotions,
+                transport=transport,
                 usage=Usage(
                     model=ctx.settings.OPENROUTER_MODEL,
                     promptTokens=sum(u.prompt_tokens for u in state["usage"]),
@@ -427,6 +438,9 @@ def build_graph(ctx: AssistContext) -> Any:
     return builder.compile()
 
 
+GRAPH = _compile_graph()
+
+
 def _source(item: Evidence) -> Source:
     return Source(
         title=str(item.data.get("title", ""))[:200],
@@ -449,7 +463,7 @@ def _proposal(
         )
     except ValidationError:
         return None
-    return PlaceProposal(place=place, rationale=rationale[:500], verified=verified, sources=sources)
+    return PlaceProposal(place=place, rationale=rationale, verified=verified, sources=sources)
 
 
 def _promotion(item: Evidence) -> PromotionSuggestion | None:
@@ -554,9 +568,7 @@ async def run_map_assist(
 ) -> MapAssistResponse:
     access = build_model_access(settings, byok_key)
     deadline = time.monotonic() + settings.AI_RUN_TIMEOUT_SECONDS
-    graph = build_graph(
-        AssistContext(settings=settings, tools=tools, access=access, deadline=deadline)
-    )
+    context = AssistContext(settings=settings, tools=tools, access=access, deadline=deadline)
     initial: MapAssistState = {
         "request": request,
         "messages": [],
@@ -570,7 +582,10 @@ async def run_map_assist(
     }
     try:
         final = await asyncio.wait_for(
-            graph.ainvoke(initial, {"recursion_limit": RECURSION_LIMIT}),
+            GRAPH.ainvoke(
+                initial,
+                {"recursion_limit": RECURSION_LIMIT, "configurable": {ASSIST_KEY: context}},
+            ),
             timeout=settings.AI_RUN_TIMEOUT_SECONDS,
         )
     except TimeoutError:

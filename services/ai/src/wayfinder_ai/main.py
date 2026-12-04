@@ -7,7 +7,8 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .config import Settings, get_settings
@@ -17,9 +18,7 @@ from .graph.map_assist import run_map_assist
 from .mcp_client import ToolHost
 from .schemas import (
     DiscoverAssistRequest,
-    DiscoverAssistResponse,
     MapAssistRequest,
-    MapAssistResponse,
 )
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -114,32 +113,40 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+def json_response(model: BaseModel) -> Response:
+    return Response(content=model.model_dump_json(), media_type="application/json")
+
+
 @app.post(
     "/v1/map-assists",
-    response_model=MapAssistResponse,
+    response_model=None,
     dependencies=[Depends(require_service_token)],
 )
 async def map_assists(
     body: MapAssistRequest,
     request: Request,
     byok_key: OpenRouterKey = None,
-) -> MapAssistResponse:
-    return await run_map_assist(
+) -> Response:
+    response = await run_map_assist(
         body,
         settings=request.app.state.settings,
         tools=request.app.state.tools,
         byok_key=byok_key,
     )
+    return json_response(response)
 
 
 @app.post(
     "/v1/discover-assists",
-    response_model=DiscoverAssistResponse,
+    response_model=None,
     dependencies=[Depends(require_service_token)],
 )
 async def discover_assists(
     body: DiscoverAssistRequest,
     request: Request,
     byok_key: OpenRouterKey = None,
-) -> DiscoverAssistResponse:
-    return await run_discover_assist(body, settings=request.app.state.settings, byok_key=byok_key)
+) -> Response:
+    response = await run_discover_assist(
+        body, settings=request.app.state.settings, byok_key=byok_key
+    )
+    return json_response(response)
