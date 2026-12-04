@@ -1,5 +1,5 @@
 // Bounded multipart/form-data reader for upload bodies; splits the buffered body into named parts without a third-party parser.
-import { errors, type WayTogetherError } from "../common/errors";
+import { errors, type WayfinderError } from "../common/errors";
 
 export interface MultipartPart {
   name: string;
@@ -70,6 +70,6 @@ function parsePart(raw: Buffer): MultipartPart {
   return { name, filename, data: raw.subarray(headerEnd + HEADER_END.length) };
 }
 
-function malformed(): WayTogetherError {
+function malformed(): WayfinderError {
   return errors.validation("The upload is not valid multipart form data.");
 }

@@ -7,7 +7,7 @@ export interface HttpRequest {
     cookie?: string;
     "content-type"?: string;
     "user-agent"?: string;
-    "x-waytogether-client"?: string;
+    "x-wayfinder-client"?: string;
     "stripe-signature"?: string;
   };
   readonly ip: string;

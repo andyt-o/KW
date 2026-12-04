@@ -1,8 +1,8 @@
 // Reads the request Cookie header and writes the session and map access cookies with contract attributes.
 import type { HttpReply, HttpRequest } from "../common/http";
 
-export const SESSION_COOKIE = "waytogether_session";
-export const MAP_COOKIE = "waytogether_map_access";
+export const SESSION_COOKIE = "wayfinder_session";
+export const MAP_COOKIE = "wayfinder_map_access";
 
 export function readCookie(request: HttpRequest, name: string): string | undefined {
   const header = request.headers.cookie;

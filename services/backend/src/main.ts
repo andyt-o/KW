@@ -1,4 +1,4 @@
-// Fastify-backed NestJS entry point for @waytogether/backend; listens on PORT and applies configureApp.
+// Fastify-backed NestJS entry point for @wayfinder/backend; listens on PORT and applies configureApp.
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";

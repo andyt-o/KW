@@ -3,7 +3,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { Caller } from "../auth/access";
 import { APP_CONFIG } from "../config/config.module";
 import { AppConfig } from "../config/config";
-import { errors, WayTogetherError } from "../common/errors";
+import { errors, WayfinderError } from "../common/errors";
 import { DATABASE, Database, isUniqueViolation } from "../db/database";
 import { recordAudit } from "./audit";
 import { MapAccess, MapAccessService } from "./map-access.service";
@@ -151,7 +151,7 @@ export class TrashRestoreService {
       route.to_stop_id,
     ]);
     if (new Set(endpoints.map((row) => row.id)).size < 2) {
-      throw new WayTogetherError(409, "PARENT_NOT_FOUND", "A stop of this route is no longer on the map.");
+      throw new WayfinderError(409, "PARENT_NOT_FOUND", "A stop of this route is no longer on the map.");
     }
     await this.db.transaction(async (tx) => {
       await insertRouteRow(tx, mapId, route);
@@ -240,8 +240,8 @@ function assertPermission(access: MapAccess, permission: "canEditStops" | "canEd
   }
 }
 
-function notRestorable(): WayTogetherError {
-  return new WayTogetherError(422, "NOT_RESTORABLE", "This kind of item cannot be restored.");
+function notRestorable(): WayfinderError {
+  return new WayfinderError(422, "NOT_RESTORABLE", "This kind of item cannot be restored.");
 }
 
 function payloadOf(item: TrashItemRow): unknown {

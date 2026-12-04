@@ -115,7 +115,7 @@ export async function createHarness(harnessOptions: HarnessOptions = {}): Promis
   const env = { ...TEST_ENV, ...harnessOptions.env };
   const config = parseConfig((key) => env[key]);
   const db = SqliteDatabase.open(":memory:");
-  const uploadDir = mkdtempSync(join(tmpdir(), "waytogether-uploads-"));
+  const uploadDir = mkdtempSync(join(tmpdir(), "wayfinder-uploads-"));
   const uploadSettings: UploadSettings = { dir: uploadDir, maxBytes: harnessOptions.uploadMaxBytes ?? 5 * 1024 * 1024 };
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(DATABASE)
@@ -148,7 +148,7 @@ export async function createHarness(harnessOptions: HarnessOptions = {}): Promis
 }
 
 export async function call(harness: Harness, method: string, url: string, options: CallOptions = {}): Promise<Reply> {
-  const headers: Record<string, string> = { "x-waytogether-client": "web" };
+  const headers: Record<string, string> = { "x-wayfinder-client": "web" };
   if (options.cookies) {
     headers.cookie = Object.entries(options.cookies)
       .map(([name, value]) => `${name}=${value}`)
@@ -166,7 +166,7 @@ export async function call(harness: Harness, method: string, url: string, option
 }
 
 export async function callRaw(harness: Harness, method: string, url: string, options: RawCallOptions): Promise<Reply> {
-  const headers: Record<string, string> = { "x-waytogether-client": "web", "content-type": options.contentType };
+  const headers: Record<string, string> = { "x-wayfinder-client": "web", "content-type": options.contentType };
   if (options.cookies) {
     headers.cookie = Object.entries(options.cookies)
       .map(([name, value]) => `${name}=${value}`)
@@ -212,7 +212,7 @@ export async function signUp(harness: Harness, email: string, username: string):
 
 export async function signIn(harness: Harness, email: string): Promise<Session> {
   const reply = await call(harness, "POST", "/sessions", { body: { email, password: PASSWORD } });
-  const cookies = { waytogether_session: reply.cookies.waytogether_session };
+  const cookies = { wayfinder_session: reply.cookies.wayfinder_session };
   const me = await call(harness, "GET", "/me", { cookies });
   return { cookies, userId: me.body.id as string };
 }

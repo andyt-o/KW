@@ -29,7 +29,7 @@ export interface AccessRule {
   publicRead?: boolean;
 }
 
-export const ACCESS_KEY = "waytogether:access";
+export const ACCESS_KEY = "wayfinder:access";
 
 export const Access = (rule: AccessRule): MethodDecorator & ClassDecorator => SetMetadata(ACCESS_KEY, rule);
 

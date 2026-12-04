@@ -1,4 +1,4 @@
-// Live check of the backend to AI service path: signs up, builds a Hanoi map, and runs both AI assists against the real AI service and OpenRouter. Run by the ai-live-check CI job and by `pnpm --filter @waytogether/backend ai:live-check`.
+// Live check of the backend to AI service path: signs up, builds a Hanoi map, and runs both AI assists against the real AI service and OpenRouter. Run by the ai-live-check CI job and by `pnpm --filter @wayfinder/backend ai:live-check`.
 import { randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 
@@ -7,7 +7,7 @@ const READY_TIMEOUT_MS = 60_000;
 const REQUEST_TIMEOUT_MS = 15_000;
 const ASSIST_TIMEOUT_MS = 120_000;
 const GEOCODE_GAP_MS = 1_100;
-const SESSION_COOKIE = "waytogether_session";
+const SESSION_COOKIE = "wayfinder_session";
 const ALLOW_BUDGET_WARN = process.env.AI_MAP_TIMEOUT_OK === "1";
 const PROVIDER_KEYS = ["providerRef", "providerName"];
 const STORAGE_KEYS = ["storageBytesUsed", "storageQuotaBytes"];
@@ -74,7 +74,7 @@ function expectStatus(res, expected) {
 async function api(method, path, { body, timeoutMs = REQUEST_TIMEOUT_MS, withSession = true } = {}) {
   const headers = { Accept: "application/json" };
   if (method !== "GET") {
-    headers["X-WayTogether-Client"] = "web";
+    headers["X-Wayfinder-Client"] = "web";
   }
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
@@ -153,7 +153,7 @@ async function signUp() {
 }
 
 function parseSessionCookie(header) {
-  const match = /^waytogether_session=([^;]+)/.exec(header);
+  const match = /^wayfinder_session=([^;]+)/.exec(header);
   return match === null ? null : match[1];
 }
 

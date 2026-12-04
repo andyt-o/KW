@@ -3,7 +3,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { AppConfig } from "../config/config";
 import { APP_CONFIG } from "../config/config.module";
 import { newId } from "../common/ids";
-import { errors, WayTogetherError } from "../common/errors";
+import { errors, WayfinderError } from "../common/errors";
 import { nextUtcMonthStart, nowIso, sameUtcMonth } from "../common/time";
 import { RateLimiter } from "../common/rate-limit";
 import { DATABASE, Database, isUniqueViolation } from "../db/database";
@@ -164,7 +164,7 @@ export class AccountsService {
     assertUsernameAllowed(username);
     const now = new Date();
     if (user.username_changed_at && sameUtcMonth(new Date(user.username_changed_at), now)) {
-      throw new WayTogetherError(422, "USERNAME_CHANGE_LIMIT", "A username can be changed once per calendar month.");
+      throw new WayfinderError(422, "USERNAME_CHANGE_LIMIT", "A username can be changed once per calendar month.");
     }
     await this.assertUsernameFree(username, userId);
     await this.db.run("UPDATE users SET username = $1, username_changed_at = $2, updated_at = $2 WHERE id = $3", [
@@ -329,7 +329,7 @@ export class AccountsService {
 function assertUsernameAllowed(username: string): void {
   const lowered = username.toLowerCase();
   if (PROFANITY.some((word) => lowered.includes(word))) {
-    throw new WayTogetherError(422, "USERNAME_REJECTED", "That username is not allowed.");
+    throw new WayfinderError(422, "USERNAME_REJECTED", "That username is not allowed.");
   }
 }
 

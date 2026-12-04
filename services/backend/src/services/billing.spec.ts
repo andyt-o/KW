@@ -8,7 +8,7 @@ import { BillingService, createStripeClient, STRIPE_API_VERSION } from "./billin
 
 const WEBHOOK_SECRET = "whsec_unit_test_secret";
 const PUBLISHABLE_KEY = "pk_test_unitTestKey";
-const EMBEDDED_RETURN_URL = "https://waytogether.example/#/billing/return?session_id={CHECKOUT_SESSION_ID}";
+const EMBEDDED_RETURN_URL = "https://wayfinder.example/#/billing/return?session_id={CHECKOUT_SESSION_ID}";
 
 function config(overrides: Record<string, string | undefined> = {}) {
   const values: Record<string, string | undefined> = {
@@ -18,7 +18,7 @@ function config(overrides: Record<string, string | undefined> = {}) {
     STRIPE_PUBLISHABLE_KEY: PUBLISHABLE_KEY,
     STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
     STRIPE_PAID_MONTHLY_PRICE_ID: "price_unit_test",
-    WEB_BASE_URL: "https://waytogether.example",
+    WEB_BASE_URL: "https://wayfinder.example",
     ...overrides,
   };
   return parseConfig((key) => values[key]);
@@ -272,11 +272,11 @@ describe("BillingService checkout and portal", () => {
 
     const hostedParams = createSession.mock.calls[0]?.[0];
     expect(hostedParams).toMatchObject({
-      success_url: "https://waytogether.example/#/billing",
-      cancel_url: "https://waytogether.example/#/billing",
+      success_url: "https://wayfinder.example/#/billing",
+      cancel_url: "https://wayfinder.example/#/billing",
     });
     expect(hostedParams).not.toHaveProperty("ui_mode");
-    expect(createPortal.mock.calls[0]?.[0]).toMatchObject({ return_url: "https://waytogether.example/#/billing" });
+    expect(createPortal.mock.calls[0]?.[0]).toMatchObject({ return_url: "https://wayfinder.example/#/billing" });
   });
 
   it("creates a hosted portal for an account with a Stripe customer", async () => {

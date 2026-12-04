@@ -79,7 +79,7 @@ const FEATURES: TestFeature[] = [
 export function buildTestMapStyle(): TestMapStyle {
   return {
     version: 8,
-    name: "WayTogether offline test",
+    name: "Wayfinder offline test",
     sources: {
       offline: { type: "geojson", data: { type: "FeatureCollection", features: FEATURES } },
     },

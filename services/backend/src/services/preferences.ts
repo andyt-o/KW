@@ -43,7 +43,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   reducedMotion: "system",
   highContrast: false,
   focusRing: "default",
-  locale: "en",
+  locale: "system",
   timeFormat: "24h",
   dateOrder: "day_first",
   units: "metric",

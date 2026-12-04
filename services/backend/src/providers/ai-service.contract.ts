@@ -82,7 +82,7 @@ export interface AiUsage {
   costMicroUsd: number;
   toolCalls: number;
   webSearches: number;
-  keySource: "waytogether";
+  keySource: "wayfinder";
 }
 
 export interface AiPlaceProposal {
@@ -215,7 +215,7 @@ function parseUsage(value: unknown): AiUsage {
     costMicroUsd: count(usage.costMicroUsd),
     toolCalls: count(usage.toolCalls),
     webSearches: count(usage.webSearches),
-    keySource: oneOf(usage.keySource, ["waytogether"] as const),
+    keySource: oneOf(usage.keySource, ["wayfinder"] as const),
   };
 }
 

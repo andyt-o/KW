@@ -1,4 +1,4 @@
-// Smoke test for @waytogether/backend module definition.
+// Smoke test for @wayfinder/backend module definition.
 import { describe, expect, it } from "vitest";
 import { AppModule } from "./app.module";
 

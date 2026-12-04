@@ -5,7 +5,7 @@ import Stripe from "stripe";
 import { DATABASE, Database } from "../db/database";
 import { APP_CONFIG } from "../config/config.module";
 import type { AppConfig } from "../config/config";
-import { WayTogetherError } from "../common/errors";
+import { WayfinderError } from "../common/errors";
 import { nowIso } from "../common/time";
 
 export const STRIPE_CLIENT = "STRIPE_CLIENT";
@@ -73,7 +73,7 @@ export class BillingService {
 
   async createCheckoutSession(userId: string): Promise<BillingSession> {
     if (this.checkoutInFlight.has(userId)) {
-      throw new WayTogetherError(409, "CHECKOUT_IN_PROGRESS", "A checkout session is already being prepared.");
+      throw new WayfinderError(409, "CHECKOUT_IN_PROGRESS", "A checkout session is already being prepared.");
     }
     this.checkoutInFlight.add(userId);
     try {
@@ -90,7 +90,7 @@ export class BillingService {
     const current = await this.loadBillingRow(userId);
     this.assertNotSubscribed(current);
     if (current?.status === "incomplete" && current.updated_at && Date.now() - Date.parse(current.updated_at) < CHECKOUT_SESSION_TTL_MS) {
-      throw new WayTogetherError(409, "CHECKOUT_IN_PROGRESS", "An existing checkout session is still available. Try again after it expires.");
+      throw new WayfinderError(409, "CHECKOUT_IN_PROGRESS", "An existing checkout session is still available. Try again after it expires.");
     }
     const customerId = await this.startCheckoutRecord(stripe, userId, user.email, current);
     try {
@@ -99,22 +99,22 @@ export class BillingService {
           mode: "subscription",
           customer: customerId,
           client_reference_id: userId,
-          metadata: { waytogether_user_id: userId },
-          subscription_data: { metadata: { waytogether_user_id: userId } },
+          metadata: { wayfinder_user_id: userId },
+          subscription_data: { metadata: { wayfinder_user_id: userId } },
           line_items: [{ price: priceId, quantity: 1 }],
           ...this.automaticTaxParams(),
           success_url: this.billingReturnUrl(),
           cancel_url: this.billingReturnUrl(),
-          integration_identifier: `waytogether_${randomSuffix()}`,
+          integration_identifier: `wayfinder_${randomSuffix()}`,
         },
-        { idempotencyKey: `waytogether-checkout-${userId}-${String(Math.floor(Date.now() / 1000))}` },
+        { idempotencyKey: `wayfinder-checkout-${userId}-${String(Math.floor(Date.now() / 1000))}` },
       );
       if (session.url === null) {
         throw this.unavailable("Stripe did not return a usable checkout session.");
       }
       return { url: session.url, expiresAt: new Date(session.expires_at * 1000).toISOString() };
     } catch (error) {
-      if (error instanceof WayTogetherError) {
+      if (error instanceof WayfinderError) {
         throw error;
       }
       throw this.unavailable("Stripe could not start checkout. Try again later.");
@@ -159,18 +159,18 @@ export class BillingService {
           mode: "subscription",
           customer: customerId,
           client_reference_id: userId,
-          metadata: { waytogether_user_id: userId },
-          subscription_data: { metadata: { waytogether_user_id: userId } },
+          metadata: { wayfinder_user_id: userId },
+          subscription_data: { metadata: { wayfinder_user_id: userId } },
           line_items: [{ price: priceId, quantity: 1 }],
           ...this.automaticTaxParams(),
           return_url: `${this.config.webBaseUrl}/#/billing/return?session_id={CHECKOUT_SESSION_ID}`,
-          integration_identifier: "waytogether_embedded_checkout",
+          integration_identifier: "wayfinder_embedded_checkout",
         },
-        { idempotencyKey: `waytogether-embedded-checkout-${userId}-${String(Math.floor(Date.now() / 1000))}` },
+        { idempotencyKey: `wayfinder-embedded-checkout-${userId}-${String(Math.floor(Date.now() / 1000))}` },
       );
       return this.embeddedResult(session, publishableKey);
     } catch (error) {
-      if (error instanceof WayTogetherError) {
+      if (error instanceof WayfinderError) {
         throw error;
       }
       throw this.unavailable("Stripe could not start checkout. Try again later.");
@@ -184,12 +184,12 @@ export class BillingService {
       session = await stripe.checkout.sessions.retrieve(sessionId);
     } catch (error) {
       if (isMissingResource(error)) {
-        throw new WayTogetherError(404, "NOT_FOUND", "The checkout session was not found.");
+        throw new WayfinderError(404, "NOT_FOUND", "The checkout session was not found.");
       }
       throw this.unavailable("Stripe could not read the checkout session. Try again later.");
     }
     if (session.client_reference_id !== userId) {
-      throw new WayTogetherError(404, "NOT_FOUND", "The checkout session was not found.");
+      throw new WayfinderError(404, "NOT_FOUND", "The checkout session was not found.");
     }
     if (!isKnown(CHECKOUT_OUTCOME_STATUSES, session.status) || !isKnown(CHECKOUT_PAYMENT_STATUSES, session.payment_status)) {
       throw this.unavailable("Stripe returned an unexpected checkout session state.");
@@ -199,7 +199,7 @@ export class BillingService {
       [userId],
     );
     if (!row) {
-      throw new WayTogetherError(404, "NOT_FOUND", "The account was not found.");
+      throw new WayfinderError(404, "NOT_FOUND", "The account was not found.");
     }
     return {
       sessionId: session.id,
@@ -216,7 +216,7 @@ export class BillingService {
       [userId],
     );
     if (!billing) {
-      throw new WayTogetherError(404, "NOT_FOUND", "No billing account was found.");
+      throw new WayfinderError(404, "NOT_FOUND", "No billing account was found.");
     }
     try {
       const session = await stripe.billingPortal.sessions.create({
@@ -242,7 +242,7 @@ export class BillingService {
       [userId],
     );
     if (!row) {
-      throw new WayTogetherError(404, "NOT_FOUND", "The account was not found.");
+      throw new WayfinderError(404, "NOT_FOUND", "The account was not found.");
     }
     return {
       planTier: row.plan_tier ?? "free",
@@ -255,14 +255,14 @@ export class BillingService {
   async handleWebhook(rawBody: Buffer | undefined, signature: string | undefined): Promise<void> {
     const secret = this.config.stripeWebhookSecret;
     if (!rawBody || !signature || !secret) {
-      throw new WayTogetherError(400, "INVALID_STRIPE_WEBHOOK", "A signed Stripe webhook is required.");
+      throw new WayfinderError(400, "INVALID_STRIPE_WEBHOOK", "A signed Stripe webhook is required.");
     }
     const stripe = this.requireStripe();
     let event: Stripe.Event;
     try {
       event = stripe.webhooks.constructEvent(rawBody, signature, secret);
     } catch {
-      throw new WayTogetherError(400, "INVALID_STRIPE_WEBHOOK", "The Stripe webhook signature is invalid.");
+      throw new WayfinderError(400, "INVALID_STRIPE_WEBHOOK", "The Stripe webhook signature is invalid.");
     }
     const alreadyProcessed = await this.db.one<{ event_id: string }>(
       "SELECT event_id FROM stripe_webhook_events WHERE event_id = $1",
@@ -320,7 +320,7 @@ export class BillingService {
       const session = event.data.object;
       subscriptionId = typeof session.subscription === "string" ? session.subscription : session.subscription?.id ?? null;
       customerId = typeof session.customer === "string" ? session.customer : session.customer?.id ?? null;
-      userId = session.client_reference_id ?? session.metadata?.waytogether_user_id ?? null;
+      userId = session.client_reference_id ?? session.metadata?.wayfinder_user_id ?? null;
     } else if (event.type.startsWith("customer.subscription.")) {
       const subscriptionEvent = event.data.object as unknown as Stripe.Subscription;
       subscriptionId = subscriptionEvent.id;
@@ -348,7 +348,7 @@ export class BillingService {
       [userId],
     );
     if (!user) {
-      throw new WayTogetherError(404, "NOT_FOUND", "The account was not found.");
+      throw new WayfinderError(404, "NOT_FOUND", "The account was not found.");
     }
     return user;
   }
@@ -362,7 +362,7 @@ export class BillingService {
 
   private assertNotSubscribed(current: BillingRow | undefined): void {
     if (current?.status && PAID_STATUSES.has(current.status)) {
-      throw new WayTogetherError(409, "SUBSCRIPTION_EXISTS", "Manage your current subscription from billing settings.");
+      throw new WayfinderError(409, "SUBSCRIPTION_EXISTS", "Manage your current subscription from billing settings.");
     }
   }
 
@@ -376,8 +376,8 @@ export class BillingService {
     let customerId = current?.stripe_customer_id;
     if (!customerId) {
       const customer = await stripe.customers.create(
-        { email: email ?? undefined, metadata: { waytogether_user_id: userId } },
-        { idempotencyKey: `waytogether-customer-${userId}` },
+        { email: email ?? undefined, metadata: { wayfinder_user_id: userId } },
+        { idempotencyKey: `wayfinder-customer-${userId}` },
       );
       customerId = customer.id;
     }
@@ -404,7 +404,7 @@ export class BillingService {
       }
       const subscription = await stripe.subscriptions.retrieve(subscriptionId);
       if (!CLOSED_SUBSCRIPTION_STATUSES.has(subscription.status)) {
-        throw new WayTogetherError(409, "CHECKOUT_IN_PROGRESS", "Your checkout is still being recorded. Wait for the outcome on the billing return page.");
+        throw new WayfinderError(409, "CHECKOUT_IN_PROGRESS", "Your checkout is still being recorded. Wait for the outcome on the billing return page.");
       }
     }
   }
@@ -462,8 +462,8 @@ export class BillingService {
     return key;
   }
 
-  private unavailable(message: string): WayTogetherError {
-    return new WayTogetherError(503, "BILLING_UNAVAILABLE", message);
+  private unavailable(message: string): WayfinderError {
+    return new WayfinderError(503, "BILLING_UNAVAILABLE", message);
   }
 }
 

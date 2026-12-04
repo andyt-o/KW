@@ -28,7 +28,7 @@ export interface InterestsInput {
 export interface PublicUsage {
   toolCalls: number;
   webSearches: number;
-  keySource: "waytogether";
+  keySource: "wayfinder";
 }
 
 export function round3(value: number): number {

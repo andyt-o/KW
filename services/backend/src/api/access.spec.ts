@@ -131,7 +131,7 @@ describe("guest join status and conversion", () => {
     });
     expect(converted.status).toBe(200);
     expect(converted.body.email).toBe("converted@example.com");
-    expect(converted.cookies.waytogether_session).toBeDefined();
+    expect(converted.cookies.wayfinder_session).toBeDefined();
   });
 
   it("returns 403 when converting an account that already has an email", async () => {

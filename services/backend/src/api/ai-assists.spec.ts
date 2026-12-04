@@ -18,7 +18,7 @@ const USAGE: AiUsage = {
   costMicroUsd: 2500,
   toolCalls: 2,
   webSearches: 1,
-  keySource: "waytogether",
+  keySource: "wayfinder",
 };
 const SUGGEST = { intent: { kind: "suggest_places", category: "cafe", city: "Lisbon", country: "Portugal" } };
 
@@ -137,7 +137,7 @@ async function insertRuns(harness: Harness, userId: string, count: number, costM
   for (let index = 0; index < count; index += 1) {
     await harness.db.run(
       `INSERT INTO agent_runs (id, kind, key_source, requested_by, status, model, cost_micro_usd, started_at, finished_at)
-       VALUES ($1, 'discover_assist', 'waytogether', $2, 'succeeded', 'test/model', $3, $4, $4)`,
+       VALUES ($1, 'discover_assist', 'wayfinder', $2, 'succeeded', 'test/model', $3, $4, $4)`,
       [newId(), userId, costMicroUsd, nowIso()],
     );
   }
@@ -258,7 +258,7 @@ describe("map AI assist runs", () => {
       category: "bakery",
       candidateToken: null,
     });
-    expect(reply.body.usage).toEqual({ toolCalls: 2, webSearches: 1, keySource: "waytogether" });
+    expect(reply.body.usage).toEqual({ toolCalls: 2, webSearches: 1, keySource: "wayfinder" });
   });
 
   it("issues a candidate token that POST /places accepts when the geocoder confirms the place", async () => {
@@ -320,7 +320,7 @@ describe("map AI assist runs", () => {
       tool_calls: 2,
       search_calls: 1,
       cost_micro_usd: 2500,
-      key_source: "waytogether",
+      key_source: "wayfinder",
       map_id: mapId,
       kind: "map_assist",
       error_code: null,
@@ -446,7 +446,7 @@ describe("AI assist quotas and rate limits", () => {
     expect(reply.status).toBe(200);
   });
 
-  it("refuses a paid user whose monthly WayTogether-key cost reached the allowance", async () => {
+  it("refuses a paid user whose monthly Wayfinder-key cost reached the allowance", async () => {
     const ai = new FakeAi();
     const harness = await startHarness(ai);
     const owner = await createUser(harness, "ai-owner-paid@example.com", "ai_owner_paid");
@@ -552,7 +552,7 @@ describe("discover AI assist", () => {
     expect(results[1]?.reason).toBe("Better food match.");
     expect(results[0]?.map.role).toBeNull();
     expect(results[0]?.map).not.toHaveProperty("storageBytesUsed");
-    expect(reply.body.usage).toEqual({ toolCalls: 2, webSearches: 1, keySource: "waytogether" });
+    expect(reply.body.usage).toEqual({ toolCalls: 2, webSearches: 1, keySource: "wayfinder" });
 
     const [sent] = ai.discoverCalls;
     expect(sent.interests).toEqual({ destination: "Lisbon", countryCode: null, themes: ["food"], note: null });

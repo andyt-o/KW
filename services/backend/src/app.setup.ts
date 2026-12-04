@@ -7,7 +7,7 @@ import { UPLOAD_BODY_LIMIT } from "./uploads/upload-settings";
 export const API_PREFIX = "v1";
 
 const ALLOWED_METHODS = "GET,POST,PUT,PATCH,DELETE,OPTIONS";
-const ALLOWED_HEADERS = "Content-Type,X-WayTogether-Client";
+const ALLOWED_HEADERS = "Content-Type,X-Wayfinder-Client";
 
 export async function configureApp(app: NestFastifyApplication, config: AppConfig): Promise<void> {
   app.setGlobalPrefix(API_PREFIX);

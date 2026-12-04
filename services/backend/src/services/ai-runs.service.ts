@@ -3,7 +3,7 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 import { Caller } from "../auth/access";
 import { AppConfig } from "../config/config";
 import { APP_CONFIG } from "../config/config.module";
-import { errors, WayTogetherError } from "../common/errors";
+import { errors, WayfinderError } from "../common/errors";
 import { newId } from "../common/ids";
 import { RateLimiter } from "../common/rate-limit";
 import { nowIso } from "../common/time";
@@ -68,7 +68,7 @@ export class AiRunsService {
 
   async run<T extends { usage: AiUsage }>(input: AssistRunInput<T>): Promise<T> {
     if (!this.ai.configured) {
-      throw new WayTogetherError(503, "MODEL_UNAVAILABLE", "The assistant is not configured.");
+      throw new WayfinderError(503, "MODEL_UNAVAILABLE", "The assistant is not configured.");
     }
     const retry = this.limiter.check(`llm:${input.account.userId}`, this.config.rateLimitLlmPerMinute, LLM_WINDOW_MS);
     if (retry !== null) {
@@ -79,7 +79,7 @@ export class AiRunsService {
       await this.assertQuota(tx, input.account);
       await tx.run(
         `INSERT INTO agent_runs (id, map_id, kind, key_source, api_client_id, requested_by, status, model, started_at)
-         VALUES ($1, $2, $3, 'waytogether', NULL, $4, 'running', '', $5)`,
+         VALUES ($1, $2, $3, 'wayfinder', NULL, $4, 'running', '', $5)`,
         [runId, input.mapId, input.kind, input.account.userId, nowIso()],
       );
     });
@@ -131,7 +131,7 @@ export class AiRunsService {
     if (Number(runsToday?.total ?? 0) >= quota.runs_per_day) {
       const nextDay = new Date(new Date(dayStart).getTime() + DAY_MS);
       const retry = Math.max(1, Math.ceil((nextDay.getTime() - now.getTime()) / 1000));
-      throw new WayTogetherError(429, "AGENT_RUN_LIMIT", "You have used today's assistant runs. Try again tomorrow.", retry);
+      throw new WayfinderError(429, "AGENT_RUN_LIMIT", "You have used today's assistant runs. Try again tomorrow.", retry);
     }
     if (this.config.nodeEnv === "development") {
       return;
@@ -139,11 +139,11 @@ export class AiRunsService {
     const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
     const spent = await tx.one<CountRow>(
       `SELECT COALESCE(SUM(cost_micro_usd), 0) AS total FROM agent_runs
-       WHERE requested_by = $1 AND key_source = 'waytogether' AND started_at >= $2`,
+       WHERE requested_by = $1 AND key_source = 'wayfinder' AND started_at >= $2`,
       [account.userId, monthStart],
     );
     if (Number(spent?.total ?? 0) >= quota.monthly_model_allowance_micro_usd) {
-      throw new WayTogetherError(402, "AGENT_ALLOWANCE_EXHAUSTED", "Your monthly assistant allowance is used up.");
+      throw new WayfinderError(402, "AGENT_ALLOWANCE_EXHAUSTED", "Your monthly assistant allowance is used up.");
     }
   }
 
@@ -162,18 +162,18 @@ export class AiRunsService {
   }
 }
 
-export function publicAiError(failure: AiFailure): WayTogetherError {
+export function publicAiError(failure: AiFailure): WayfinderError {
   switch (failure) {
     case "budget_exceeded":
-      return new WayTogetherError(429, "BUDGET_EXCEEDED", "The assistant reached its limit for this request. Try a narrower request.");
+      return new WayfinderError(429, "BUDGET_EXCEEDED", "The assistant reached its limit for this request. Try a narrower request.");
     case "model_unavailable":
     case "unauthorized":
-      return new WayTogetherError(503, "MODEL_UNAVAILABLE", "The assistant model is unavailable. Try again later.");
+      return new WayfinderError(503, "MODEL_UNAVAILABLE", "The assistant model is unavailable. Try again later.");
     case "provider_unavailable":
-      return new WayTogetherError(503, "PROVIDER_UNAVAILABLE", "The assistant provider did not respond. Try again later.");
+      return new WayfinderError(503, "PROVIDER_UNAVAILABLE", "The assistant provider did not respond. Try again later.");
     case "byok_rejected":
     case "validation":
     case "bad_response":
-      return new WayTogetherError(500, "INTERNAL_ERROR", "Something went wrong. Try again.");
+      return new WayfinderError(500, "INTERNAL_ERROR", "Something went wrong. Try again.");
   }
 }

@@ -1,11 +1,11 @@
-// Vitest configuration for @waytogether/backend; transpiles TypeScript with decorator metadata so Nest DI works in tests.
+// Vitest configuration for @wayfinder/backend; transpiles TypeScript with decorator metadata so Nest DI works in tests.
 import ts from "typescript";
 import type { Plugin } from "vitest/config";
 import { defineConfig } from "vitest/config";
 
 function decoratorMetadata(): Plugin {
   return {
-    name: "waytogether-decorator-metadata",
+    name: "wayfinder-decorator-metadata",
     enforce: "pre",
     transform(code, id) {
       if (!id.endsWith(".ts") || id.includes("node_modules")) {

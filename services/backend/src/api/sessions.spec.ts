@@ -18,8 +18,8 @@ describe("sessions", () => {
     await signUp(h, "ana@example.com", "ana_01");
     const signedIn = await call(h, "POST", "/sessions", { body: { email: "ana@example.com", password: PASSWORD } });
     expect(signedIn.status).toBe(200);
-    const cookies = { waytogether_session: signedIn.cookies.waytogether_session };
-    expect(cookies.waytogether_session).toBeTruthy();
+    const cookies = { wayfinder_session: signedIn.cookies.wayfinder_session };
+    expect(cookies.wayfinder_session).toBeTruthy();
 
     const me = await call(h, "GET", "/me", { cookies });
     expect(me.status).toBe(200);
@@ -38,17 +38,17 @@ describe("sessions", () => {
     expect(reply.body.error).toMatchObject({ code: "INVALID_CREDENTIALS" });
   });
 
-  it("rejects a state-changing request without the X-WayTogether-Client header", async () => {
+  it("rejects a state-changing request without the X-Wayfinder-Client header", async () => {
     const session = await createUser(h, "cara@example.com", "cara_01");
     const reply = await h.app.getHttpAdapter().getInstance().inject({
       method: "POST",
       url: "/v1/maps",
-      headers: { cookie: `waytogether_session=${session.cookies.waytogether_session}`, "content-type": "application/json" },
+      headers: { cookie: `wayfinder_session=${session.cookies.wayfinder_session}`, "content-type": "application/json" },
       payload: { name: "No header" },
     });
     expect(reply.statusCode).toBe(403);
     expect(JSON.parse(reply.body)).toEqual({
-      error: { code: "FORBIDDEN", message: "The X-WayTogether-Client header must be web, ios, or android." },
+      error: { code: "FORBIDDEN", message: "The X-Wayfinder-Client header must be web, ios, or android." },
     });
   });
 
@@ -58,24 +58,24 @@ describe("sessions", () => {
       method: "POST",
       url: "/v1/maps",
       headers: {
-        cookie: `waytogether_session=${session.cookies.waytogether_session}`,
+        cookie: `wayfinder_session=${session.cookies.wayfinder_session}`,
         "content-type": "application/json",
-        "x-waytogether-client": client,
+        "x-wayfinder-client": client,
       },
       payload: { name: `Client ${client}` },
     });
     expect(reply.statusCode).toBe(201);
   });
 
-  it("rejects an unknown X-WayTogether-Client value", async () => {
+  it("rejects an unknown X-Wayfinder-Client value", async () => {
     const session = await createUser(h, "unknown-client@example.com", "unknown_client");
     const reply = await h.app.getHttpAdapter().getInstance().inject({
       method: "POST",
       url: "/v1/maps",
       headers: {
-        cookie: `waytogether_session=${session.cookies.waytogether_session}`,
+        cookie: `wayfinder_session=${session.cookies.wayfinder_session}`,
         "content-type": "application/json",
-        "x-waytogether-client": "desktop",
+        "x-wayfinder-client": "desktop",
       },
       payload: { name: "Desktop" },
     });
@@ -103,10 +103,10 @@ describe("sessions", () => {
       body: { email: "eli@example.com", password: PASSWORD, username: "eli_01", acceptedTermsVersion: TERMS_VERSION },
     });
     expect(reply.status).toBe(201);
-    const token = reply.cookies.waytogether_session;
+    const token = reply.cookies.wayfinder_session;
     expect(token).toBeTruthy();
 
-    const me = await call(h, "GET", "/me", { cookies: { waytogether_session: token } });
+    const me = await call(h, "GET", "/me", { cookies: { wayfinder_session: token } });
     expect(me.status).toBe(200);
     expect(me.body).toMatchObject({ id: reply.body.id, username: "eli_01" });
   });

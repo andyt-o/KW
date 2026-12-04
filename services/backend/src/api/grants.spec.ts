@@ -4,7 +4,7 @@ import type { Harness, Json, Session } from "../test-support/harness";
 import { call, createHarness, createUser } from "../test-support/harness";
 
 const FUTURE = new Date(Date.now() + 86_400_000).toISOString();
-const GUEST_COOKIE = "waytogether_map_access";
+const GUEST_COOKIE = "wayfinder_map_access";
 const ALL_KEYS = [
   "canView",
   "canPropose",

@@ -52,7 +52,7 @@ async function fetchImage(h: Harness, mapId: string, uploadId: string, session: 
   const res = await h.app.getHttpAdapter().getInstance().inject({
     method: "GET",
     url: `/v1/maps/${mapId}/uploads/${uploadId}`,
-    headers: { cookie, "x-waytogether-client": "web" },
+    headers: { cookie, "x-wayfinder-client": "web" },
   });
   return { status: res.statusCode, type: typeof res.headers["content-type"] === "string" ? res.headers["content-type"] : "", bytes: res.rawPayload };
 }
