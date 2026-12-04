@@ -1,0 +1,14 @@
+# SwiftLint rules for apps/ios, run from apps/ios with `swiftlint lint --strict`.
+included:
+  - Sources
+  - Tests
+excluded:
+  - WayTogether.xcodeproj
+disabled_rules:
+  - trailing_whitespace
+opt_in_rules:
+  - empty_count
+  - explicit_init
+line_length:
+  warning: 200
+  error: 260

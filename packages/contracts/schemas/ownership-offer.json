@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/ownership-offer.json",
+  "title": "OwnershipOffer",
+  "description": "A map offered to a user (24.13). Position 1 is the owner's chosen recipient. Later positions follow the editor list.",
+  "type": "object",
+  "required": ["id", "mapId", "mapName", "position", "status", "offeredAt", "expiresAt", "decidedAt"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "mapId": { "type": "string", "format": "uuid" },
+    "mapName": { "type": "string" },
+    "position": { "type": "integer", "minimum": 1 },
+    "status": { "type": "string", "enum": ["pending", "accepted", "declined", "expired", "deleted"] },
+    "offeredAt": { "type": "string", "format": "date-time" },
+    "expiresAt": { "type": "string", "format": "date-time", "description": "Seven days after the offer is queued (24.13.1, 24.13.7)." },
+    "decidedAt": { "type": ["string", "null"], "format": "date-time" }
+  }
+}

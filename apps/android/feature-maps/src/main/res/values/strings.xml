@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- User-facing strings for the maps list and overview. -->
+<resources>
+    <string name="maps_loading">Loading maps</string>
+    <string name="maps_empty">You do not have any maps yet.</string>
+    <string name="maps_select_prompt">Select a map to see its overview.</string>
+    <string name="maps_retry">Try again</string>
+    <string name="maps_error_signed_out">Your session has ended. Sign in again.</string>
+    <string name="maps_error_network">No connection. Check your network and try again.</string>
+    <string name="maps_error_unknown">Your maps could not be loaded. Try again.</string>
+    <string name="map_detail_visibility">Visibility: %1$s</string>
+    <string name="map_detail_theme">Theme: %1$s</string>
+    <string name="map_open_plan">Open plan</string>
+    <string name="map_open_map">Open map view</string>
+</resources>

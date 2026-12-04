@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/ai-discover-assist-request.json",
+  "title": "AIDiscoverAssistRequest",
+  "description": "Body of POST /v1/discover-assists. The backend reads the public maps from its own discovery data and sends them as candidates. The AI service has no database access. note is untrusted user text (requirements 24.21). Internal to the AI service contract.",
+  "type": "object",
+  "required": ["requestId", "interests", "candidates"],
+  "additionalProperties": false,
+  "properties": {
+    "requestId": { "type": "string", "format": "uuid" },
+    "interests": {
+      "type": "object",
+      "required": ["destination", "countryCode", "themes", "note"],
+      "additionalProperties": false,
+      "properties": {
+        "destination": { "type": ["string", "null"], "minLength": 1, "maxLength": 120 },
+        "countryCode": { "type": ["string", "null"], "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alpha-2." },
+        "themes": { "type": "array", "maxItems": 10, "items": { "type": "string", "minLength": 1, "maxLength": 60 } },
+        "note": { "type": ["string", "null"], "maxLength": 500, "description": "Untrusted free text." }
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "required": ["mapId", "title", "description", "countryCode", "stopNames", "tags"],
+        "additionalProperties": false,
+        "properties": {
+          "mapId": { "type": "string", "format": "uuid" },
+          "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "description": { "type": ["string", "null"], "maxLength": 1000 },
+          "countryCode": { "type": ["string", "null"], "pattern": "^[A-Z]{2}$" },
+          "stopNames": { "type": "array", "maxItems": 50, "items": { "type": "string", "minLength": 1, "maxLength": 200 } },
+          "tags": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 60 } }
+        }
+      }
+    }
+  }
+}

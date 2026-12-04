@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/geocode-candidate.json",
+  "title": "GeocodeCandidate",
+  "description": "A search result. candidateToken is opaque and short-lived. The client sends it to POST /places, so the client never sends its own coordinates for a place (requirements 6.2, 6.3).",
+  "type": "object",
+  "required": ["candidateToken", "name", "address", "latitude", "longitude"],
+  "additionalProperties": false,
+  "properties": {
+    "candidateToken": { "type": "string", "minLength": 1 },
+    "name": { "type": "string" },
+    "address": {
+      "type": "object",
+      "required": ["formatted"],
+      "additionalProperties": false,
+      "properties": {
+        "formatted": { "type": "string" },
+        "countryCode": { "type": ["string", "null"], "pattern": "^[A-Z]{2}$" }
+      }
+    },
+    "latitude": { "type": "number", "format": "double", "minimum": -90, "maximum": 90 },
+    "longitude": { "type": "number", "format": "double", "minimum": -180, "maximum": 180 }
+  }
+}

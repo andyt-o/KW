@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/ai-promotion-suggestion.json",
+  "title": "AIPromotionSuggestion",
+  "description": "An offer the agent found for a place (requirements 8.1, 8.3, 8.5, 9.4). Field names follow schemas/promotion.json (title, url, validFrom, validTo, source.type). It has no id or placeId because the backend has not stored it. The backend stores it only after user approval. Internal to the AI service contract.",
+  "type": "object",
+  "required": ["title", "url", "validFrom", "validTo", "placeName", "sourceType", "verified", "sources"],
+  "additionalProperties": false,
+  "properties": {
+    "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "url": { "type": ["string", "null"], "format": "uri", "maxLength": 2048 },
+    "validFrom": { "type": ["string", "null"], "format": "date" },
+    "validTo": { "type": ["string", "null"], "format": "date" },
+    "placeName": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Name of the place the offer applies to, matched to a stop by the backend." },
+    "sourceType": { "type": "string", "enum": ["external_api", "llm_search"] },
+    "verified": { "type": "boolean" },
+    "sources": {
+      "type": "array",
+      "maxItems": 5,
+      "items": { "$ref": "ai-source.json" }
+    }
+  }
+}

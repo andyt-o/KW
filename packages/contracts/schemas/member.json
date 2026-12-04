@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/member.json",
+  "title": "Member",
+  "description": "One identity on a map. Guests appear as Guest N. Accounts appear with their display name, or a masked label when the profile is private (24.2.3).",
+  "type": "object",
+  "required": ["userId", "kind", "label", "role", "joinedAt", "hasGuestPassword"],
+  "additionalProperties": false,
+  "properties": {
+    "userId": { "type": "string", "format": "uuid" },
+    "kind": { "type": "string", "enum": ["account", "guest"] },
+    "label": { "type": "string" },
+    "username": { "type": ["string", "null"], "description": "Null for guests and masked profiles." },
+    "profileIcon": { "type": ["string", "null"], "description": "Null for masked profiles." },
+    "role": {
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "name": { "type": "string" }
+      }
+    },
+    "joinedAt": { "type": "string", "format": "date-time" },
+    "hasGuestPassword": { "type": "boolean", "description": "Guests only. Never returns the password (24.16.4)." }
+  }
+}

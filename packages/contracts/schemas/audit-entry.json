@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/audit-entry.json",
+  "title": "AuditEntry",
+  "description": "A snapshot-level event on a map (24.10.1, 24.10.4). actor is masked after anonymisation (24.10.3): actorUserId is null and actorLabel holds the masked label.",
+  "type": "object",
+  "required": ["id", "mapId", "action", "actorUserId", "actorLabel", "targetType", "targetId", "detail", "createdAt"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "mapId": { "type": "string", "format": "uuid" },
+    "action": { "type": "string", "minLength": 1 },
+    "actorUserId": { "type": ["string", "null"], "format": "uuid" },
+    "actorLabel": { "type": ["string", "null"] },
+    "targetType": { "type": ["string", "null"] },
+    "targetId": { "type": ["string", "null"] },
+    "detail": { "type": "object" },
+    "createdAt": { "type": "string", "format": "date-time" }
+  }
+}

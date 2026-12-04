@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/trash-item.json",
+  "title": "TrashItem",
+  "description": "A removed or deleted item waiting for its purge date (24.7). Deletions never skip trash except through an explicit permanent delete.",
+  "type": "object",
+  "required": ["id", "mapId", "itemType", "itemRef", "sizeBytes", "trashedAt", "purgeAt"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "mapId": { "type": "string", "format": "uuid" },
+    "itemType": { "type": "string", "minLength": 1 },
+    "itemRef": { "type": "string", "minLength": 1 },
+    "sizeBytes": { "type": "integer", "minimum": 0 },
+    "trashedAt": { "type": "string", "format": "date-time" },
+    "purgeAt": { "type": "string", "format": "date-time", "description": "Three days on the free tier and 30 days on paid (24.7.2)." }
+  }
+}

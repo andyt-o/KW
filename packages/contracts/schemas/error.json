@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/error.json",
+  "title": "Error",
+  "description": "Shared error envelope returned by every WayTogether API error response.",
+  "type": "object",
+  "required": ["error"],
+  "additionalProperties": false,
+  "properties": {
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Stable machine-readable code, for example NOT_FOUND or PROVIDER_UNAVAILABLE."
+        },
+        "message": {
+          "type": "string",
+          "description": "Human-readable message. Safe to show to users after localization."
+        }
+      }
+    }
+  }
+}

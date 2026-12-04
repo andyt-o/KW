@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/map-role.json",
+  "title": "MapRole",
+  "description": "A named role on one map with its permission flags (map_roles). Authority is held by map_members.map_role_id only (24.17.2).",
+  "type": "object",
+  "required": ["id", "mapId", "name", "permissions"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "mapId": { "type": "string", "format": "uuid" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+    "permissions": { "$ref": "permissions.json" }
+  }
+}

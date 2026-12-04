@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/proposal.json",
+  "title": "Proposal",
+  "description": "A proposed change to the shared plan, held in the queue until an editor accepts or declines it (24.4.2, 24.6.4). Updates are Yjs updates encoded as base64. Proposals expire on the trash schedule (24.7.4).",
+  "type": "object",
+  "required": ["id", "mapId", "status", "proposedBy", "createdAt", "decidedAt", "decidedBy", "expiresAt", "updates"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "mapId": { "type": "string", "format": "uuid" },
+    "status": { "type": "string", "enum": ["pending", "accepted", "declined", "withdrawn", "expired"] },
+    "proposedBy": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["userId", "label"],
+          "additionalProperties": false,
+          "properties": { "userId": { "type": "string", "format": "uuid" }, "label": { "type": "string" } }
+        }
+      ]
+    },
+    "decidedBy": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["userId", "label"],
+          "additionalProperties": false,
+          "properties": { "userId": { "type": "string", "format": "uuid" }, "label": { "type": "string" } }
+        }
+      ]
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "decidedAt": { "type": ["string", "null"], "format": "date-time" },
+    "expiresAt": { "type": "string", "format": "date-time" },
+    "updates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["seq", "updateBase64", "targetElementId"],
+        "additionalProperties": false,
+        "properties": {
+          "seq": { "type": "integer", "minimum": 1 },
+          "updateBase64": { "type": "string", "contentEncoding": "base64" },
+          "targetElementId": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}

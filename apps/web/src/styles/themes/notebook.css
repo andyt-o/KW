@@ -1,0 +1,58 @@
+/* Notebook theme tokens (default), from .kiro/specs/styling.md section 5. Loaded in main.ts. */
+:root,
+[data-theme='notebook'] {
+  --font-heading: 'Fraunces', Georgia, serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-annotation: 'Caveat', cursive;
+
+  --paper: #faf7f0;
+  --surface: #ffffff;
+  --ink: #1f2933;
+  --ink-muted: #52606d;
+  --line: #d9d2c3;
+  --line-strong: #8a7d68;
+
+  --primary: #b5482a;
+  --primary-ink: #ffffff;
+  --secondary: #1f6f6b;
+
+  --success: #2f7d4f;
+  --warning: #9a6700;
+  --danger: #b42318;
+  --promo: #6b4fa0;
+
+  --note-yellow: #fff1a8;
+  --note-pink: #ffd6e0;
+  --note-green: #d8f0c9;
+  --note-blue: #d6e9ff;
+
+  --radius: 8px;
+  --shadow-float: 0 2px 6px rgba(31, 41, 51, 0.12);
+  --shadow-dialog: 0 8px 24px rgba(31, 41, 51, 0.18);
+}
+
+[data-theme='notebook'][data-color-mode='dark'] {
+  --paper: #1c1a17;
+  --surface: #27241f;
+  --ink: #f3eee3;
+  --ink-muted: #bdb6a8;
+  --line: #7d7463;
+  --line-strong: #9a8f7c;
+
+  --primary: #e0785a;
+  --primary-ink: #1c1a17;
+  --secondary: #7fcbc4;
+
+  --success: #86cfa0;
+  --warning: #e8bd5c;
+  --danger: #f59a90;
+  --promo: #c3aef0;
+
+  --note-yellow: #4a4420;
+  --note-pink: #5a2f3e;
+  --note-green: #2e4a28;
+  --note-blue: #24405e;
+
+  --shadow-float: 0 2px 6px rgba(0, 0, 0, 0.5);
+  --shadow-dialog: 0 8px 24px rgba(0, 0, 0, 0.6);
+}

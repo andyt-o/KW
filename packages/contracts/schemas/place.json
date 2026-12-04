@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/place.json",
+  "title": "Place",
+  "description": "A place a stop refers to. Carries no provider name, type, or key (requirements 6.4). Coordinates keep the precision of the provider result (requirements 6.5, value to be set).",
+  "type": "object",
+  "required": ["id", "name", "address", "latitude", "longitude"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "name": { "type": "string", "minLength": 1 },
+    "address": {
+      "type": "object",
+      "required": ["formatted"],
+      "additionalProperties": false,
+      "properties": {
+        "formatted": { "type": "string" },
+        "countryCode": { "type": ["string", "null"], "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alpha-2." }
+      }
+    },
+    "latitude": { "type": "number", "format": "double", "minimum": -90, "maximum": 90 },
+    "longitude": { "type": "number", "format": "double", "minimum": -180, "maximum": 180 }
+  }
+}

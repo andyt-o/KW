@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/ai-map-assist-response.json",
+  "title": "AIMapAssistResponse",
+  "description": "Response of POST /v1/map-assists. Each list is always present and is empty when the intent does not ask for it: suggest_places fills proposals, find_promotions fills promotions, find_transport fills transport. Internal to the AI service contract.",
+  "type": "object",
+  "required": ["requestId", "proposals", "promotions", "transport", "usage"],
+  "additionalProperties": false,
+  "properties": {
+    "requestId": { "type": "string", "format": "uuid" },
+    "proposals": { "type": "array", "maxItems": 20, "items": { "$ref": "ai-place-proposal.json" } },
+    "promotions": { "type": "array", "maxItems": 20, "items": { "$ref": "ai-promotion-suggestion.json" } },
+    "transport": { "type": "array", "maxItems": 20, "items": { "$ref": "ai-transport-suggestion.json" } },
+    "usage": { "$ref": "ai-usage.json" }
+  }
+}

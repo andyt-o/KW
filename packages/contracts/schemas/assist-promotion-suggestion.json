@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/assist-promotion-suggestion.json",
+  "title": "AssistPromotionSuggestion",
+  "description": "An offer the agent found for a place (requirements 8.1, 8.3, 8.5, 9.4). It is not stored. Field names follow schemas/promotion.json where they overlap. sourceType llm_search means the offer came from web search and is unverified (requirements 9.6).",
+  "type": "object",
+  "required": ["title", "url", "validFrom", "validTo", "placeName", "sourceType", "verified", "sources"],
+  "additionalProperties": false,
+  "properties": {
+    "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "url": { "type": ["string", "null"], "format": "uri", "maxLength": 2048 },
+    "validFrom": { "type": ["string", "null"], "format": "date" },
+    "validTo": { "type": ["string", "null"], "format": "date" },
+    "placeName": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Name of the place the offer applies to." },
+    "sourceType": { "type": "string", "enum": ["external_api", "llm_search"] },
+    "verified": { "type": "boolean" },
+    "sources": {
+      "type": "array",
+      "maxItems": 5,
+      "items": { "$ref": "assist-source.json" }
+    }
+  }
+}

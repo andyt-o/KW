@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- User-facing strings for the read-only plan screen. -->
+<resources>
+    <string name="plan_back">Back to maps</string>
+    <string name="plan_loading">Loading plan</string>
+    <string name="plan_empty">This plan has no stops yet.</string>
+    <string name="plan_scheduled_heading">Scheduled</string>
+    <string name="plan_unscheduled_heading">Unscheduled</string>
+    <string name="plan_none">Nothing here yet.</string>
+    <string name="plan_no_place">No place set</string>
+    <string name="plan_retry">Try again</string>
+    <string name="plan_error_signed_out">Your session has ended. Sign in again.</string>
+    <string name="plan_error_network">No connection. Check your network and try again.</string>
+    <string name="plan_error_unknown">The plan could not be loaded. Try again.</string>
+</resources>

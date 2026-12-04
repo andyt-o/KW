@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/comment.json",
+  "title": "Comment",
+  "description": "A comment on a public map (24.21.4). Separate from the member chat. author is null once the author is anonymised. hidden comments are returned only to members with canModerate.",
+  "type": "object",
+  "required": ["id", "mapId", "author", "body", "hidden", "createdAt"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "mapId": { "type": "string", "format": "uuid" },
+    "author": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["userId", "label"],
+          "additionalProperties": false,
+          "properties": {
+            "userId": { "type": "string", "format": "uuid" },
+            "label": { "type": "string" }
+          }
+        }
+      ]
+    },
+    "body": { "type": "string", "minLength": 1, "maxLength": 2000 },
+    "hidden": { "type": "boolean" },
+    "createdAt": { "type": "string", "format": "date-time" }
+  }
+}

@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/route-option.json",
+  "title": "RouteOption",
+  "description": "A travel option between two stops on one map (requirements 7.1 to 7.4). status is ok when the provider returned an estimate, and no_estimate for bus, train, and plane (requirements 7.6, 18.14.3). With no_estimate, durationSeconds, distanceMeters, and geometry are null. geometry is GeoJSON LineString in [longitude, latitude] order, and is null when the provider gives no line. The provider name is not returned.",
+  "type": "object",
+  "required": [
+    "id",
+    "mapId",
+    "fromStopId",
+    "toStopId",
+    "mode",
+    "durationSeconds",
+    "distanceMeters",
+    "isPreferred",
+    "geometry",
+    "status",
+    "fetchedAt"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "mapId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "fromStopId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "toStopId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "walk",
+        "vehicle",
+        "bus",
+        "train",
+        "plane"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "no_estimate"
+      ]
+    },
+    "durationSeconds": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "distanceMeters": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "isPreferred": {
+      "type": "boolean"
+    },
+    "geometry": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "coordinates"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "LineString"
+            },
+            "coordinates": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "fetchedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "no_estimate"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "durationSeconds": {
+            "type": "null"
+          },
+          "distanceMeters": {
+            "type": "null"
+          },
+          "geometry": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "durationSeconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "distanceMeters": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  ]
+}

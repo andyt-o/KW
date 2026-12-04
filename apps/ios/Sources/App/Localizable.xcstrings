@@ -1,0 +1,32 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "app.name" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "WayTogether" } } } },
+    "auth.email" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Email" } } } },
+    "auth.mode" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Account action" } } } },
+    "auth.password" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Password" } } } },
+    "auth.sign_in" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Sign in" } } } },
+    "auth.sign_in_action" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Sign in" } } } },
+    "auth.sign_out" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Sign out" } } } },
+    "auth.sign_up" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Sign up" } } } },
+    "auth.sign_up_action" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Create account" } } } },
+    "auth.username" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Username" } } } },
+    "error.configuration" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "The app is not configured. Contact the team." } } } },
+    "error.generic" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Something went wrong. Try again." } } } },
+    "error.network" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "No connection. Check your network and try again." } } } },
+    "error.signed_out" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Your session has ended. Sign in again." } } } },
+    "map.canvas" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Map" } } } },
+    "map.canvas_label" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Map of trip stops" } } } },
+    "map.marker_count %lld" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld stops on the map" } } } },
+    "map.plan" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Plan" } } } },
+    "maps.empty" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "No maps yet." } } } },
+    "maps.retry" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Try again" } } } },
+    "maps.select_prompt" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Select a map" } } } },
+    "maps.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Maps" } } } },
+    "plan.empty" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "No stops yet." } } } },
+    "plan.scheduled" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Scheduled" } } } },
+    "plan.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Plan" } } } },
+    "plan.unscheduled" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Unscheduled" } } } }
+  },
+  "version" : "1.0"
+}

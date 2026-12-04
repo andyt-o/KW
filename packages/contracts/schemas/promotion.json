@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/promotion.json",
+  "title": "Promotion",
+  "description": "An offer linked to a place, with validity dates and the source that produced it (requirements 8.1 to 8.5).",
+  "type": "object",
+  "required": ["id", "placeId", "title", "url", "validFrom", "validTo", "source"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "placeId": { "type": "string", "format": "uuid" },
+    "title": { "type": "string", "minLength": 1 },
+    "url": { "type": ["string", "null"], "format": "uri" },
+    "validFrom": { "type": ["string", "null"], "format": "date" },
+    "validTo": { "type": ["string", "null"], "format": "date" },
+    "source": {
+      "type": "object",
+      "required": ["type", "reference"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "type": "string", "enum": ["external_api", "user_feed", "llm_search"] },
+        "reference": { "type": ["string", "null"], "description": "Source URL or feed reference. LLM results carry their source URLs (requirements 9.4)." }
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/upload.json",
+  "title": "Upload",
+  "description": "An image stored on a map. Images are stored as uploaded, without resizing (24.24.8). Map items carry no uploader (24.18.1).",
+  "type": "object",
+  "required": ["id", "mapId", "width", "height", "bytes", "createdAt"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "mapId": { "type": "string", "format": "uuid" },
+    "width": { "type": "integer", "minimum": 1 },
+    "height": { "type": "integer", "minimum": 1 },
+    "bytes": { "type": "integer", "minimum": 0 },
+    "createdAt": { "type": "string", "format": "date-time" }
+  }
+}

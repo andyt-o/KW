@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/user.json",
+  "title": "User",
+  "description": "A user as other members see it. Guests have no username. A private profile is masked (24.2.3), so its username and icon are null and its label is a generated name.",
+  "type": "object",
+  "required": ["id", "label", "isGuest", "profileVisibility"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "label": { "type": "string", "description": "Name shown on shared maps: display name, masked label, or Guest N." },
+    "username": { "type": ["string", "null"] },
+    "displayName": { "type": ["string", "null"] },
+    "profileIcon": { "type": ["string", "null"], "description": "Icon key from the icon list the client reads." },
+    "profileVisibility": { "type": "string", "enum": ["public", "private"] },
+    "isGuest": { "type": "boolean" }
+  }
+}

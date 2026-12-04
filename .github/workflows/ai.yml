@@ -1,0 +1,173 @@
+# CI for the AI path: offline AI service checks on every change, plus live OpenRouter, MCP tool, and backend-to-AI checks when secrets are available.
+name: AI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      model:
+        description: OpenRouter model id for the live jobs.
+        required: false
+        default: nvidia/nemotron-3.5-super-vl:free
+      run_timeout_seconds:
+        description: AI_RUN_TIMEOUT_SECONDS for the live jobs.
+        required: false
+        default: "60"
+
+concurrency:
+  group: ai-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  OPENROUTER_MODEL: ${{ inputs.model || vars.OPENROUTER_MODEL || 'nvidia/nemotron-3.5-super-vl:free' }}
+  AI_RUN_TIMEOUT_SECONDS: ${{ inputs.run_timeout_seconds || vars.AI_RUN_TIMEOUT_SECONDS || '60' }}
+
+jobs:
+  ai-offline:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v10
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: services/ai/uv.lock
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run python scripts/check_offline.py
+
+  ai-live:
+    needs: ai-offline
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: services/ai
+    env:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      GEOAPIFY_API_KEY: ${{ secrets.GEOAPIFY_API_KEY }}
+      VIETMAP_API_KEY: ${{ secrets.VIETMAP_API_KEY }}
+      FOURSQUARE_API_KEY: ${{ secrets.FOURSQUARE_API_KEY }}
+      TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
+    steps:
+      - name: Require the OpenRouter secret
+        run: |
+          if [ -z "$OPENROUTER_API_KEY" ]; then
+            echo "::error::Repository secret OPENROUTER_API_KEY is not set."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v10
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: services/ai/uv.lock
+      - run: uv sync --locked
+      - name: MCP provider tools (live)
+        run: uv run python scripts/smoke_tools.py
+      - name: Model and AI endpoints (live)
+        run: uv run python scripts/smoke_model.py --quick --with-map
+
+  backend-ai-e2e:
+    needs: ai-offline
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      GEOAPIFY_API_KEY: ${{ secrets.GEOAPIFY_API_KEY }}
+      VIETMAP_API_KEY: ${{ secrets.VIETMAP_API_KEY }}
+      FOURSQUARE_API_KEY: ${{ secrets.FOURSQUARE_API_KEY }}
+      TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
+    steps:
+      - name: Require the OpenRouter secret
+        run: |
+          if [ -z "$OPENROUTER_API_KEY" ]; then
+            echo "::error::Repository secret OPENROUTER_API_KEY is not set."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v10
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: services/ai/uv.lock
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @waytogether/backend build
+      - run: uv sync --locked
+        working-directory: services/ai
+      - name: Generate per-run secrets
+        run: |
+          ai_secret="$(openssl rand -hex 32)"
+          app_secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$ai_secret"
+          echo "::add-mask::$app_secret"
+          echo "AI_SERVICE_SECRET=$ai_secret" >> "$GITHUB_ENV"
+          echo "APP_SECRET=$app_secret" >> "$GITHUB_ENV"
+          echo "SQLITE_PATH=$RUNNER_TEMP/waytogether-e2e.sqlite" >> "$GITHUB_ENV"
+          echo "LOG_DIR=$RUNNER_TEMP/ai-e2e-logs" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/ai-e2e-logs"
+      - name: Start the AI service
+        working-directory: services/ai
+        run: |
+          nohup uv run uvicorn waytogether_ai.main:app --host 127.0.0.1 --port 8000 > "$LOG_DIR/ai.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -sf http://127.0.0.1:8000/health && exit 0
+            sleep 1
+          done
+          echo "::error::AI service did not become healthy."
+          exit 1
+      - name: Start the backend
+        working-directory: services/backend
+        env:
+          NODE_ENV: development
+          DATABASE_URL: ""
+          PORT: "3000"
+          AI_SERVICE_URL: http://127.0.0.1:8000
+          AI_SERVICE_TIMEOUT_MS: "150000"
+          WEB_ORIGIN: http://localhost:5173
+          NOMINATIM_USER_AGENT: WayTogether-CI/0.1 (github.com/${{ github.repository }})
+        run: |
+          nohup node dist/main.js > "$LOG_DIR/backend.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -sf http://127.0.0.1:3000/v1/terms/current > /dev/null && exit 0
+            sleep 1
+          done
+          echo "::error::Backend did not become ready."
+          exit 1
+      - name: Backend to AI service to OpenRouter (live)
+        env:
+          BACKEND_URL: http://127.0.0.1:3000
+          AI_LIVE_SEED_SQLITE: ${{ env.SQLITE_PATH }}
+        run: pnpm --filter @waytogether/backend ai:live-check
+      - name: Stop services
+        if: always()
+        run: |
+          pkill -f "uvicorn waytogether_ai.main:app" || true
+          pkill -f "node dist/main.js" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-e2e-logs
+          path: ${{ env.LOG_DIR }}
+          if-no-files-found: ignore

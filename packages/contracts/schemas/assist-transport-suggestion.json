@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/assist-transport-suggestion.json",
+  "title": "AssistTransportSuggestion",
+  "description": "A travel option the agent suggests between two places (requirements 7.1 to 7.4, 9.12). mode and the duration and distance units match schemas/route-option.json. The places are named, not identified by stop ID, because the suggestion does not reference stops. durationSeconds and distanceMeters are null when the agent has no estimate. It is not stored.",
+  "type": "object",
+  "required": ["mode", "fromName", "toName", "durationSeconds", "distanceMeters", "summary", "verified", "sources"],
+  "additionalProperties": false,
+  "properties": {
+    "mode": { "type": "string", "enum": ["walk", "vehicle", "bus", "train", "plane"] },
+    "fromName": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "toName": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "durationSeconds": { "type": ["integer", "null"], "minimum": 0 },
+    "distanceMeters": { "type": ["integer", "null"], "minimum": 0 },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "verified": { "type": "boolean" },
+    "sources": {
+      "type": "array",
+      "maxItems": 5,
+      "items": { "$ref": "assist-source.json" }
+    }
+  }
+}

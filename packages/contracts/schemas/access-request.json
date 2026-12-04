@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/access-request.json",
+  "title": "AccessRequest",
+  "description": "A request on a public map for a higher role (24.21.6). One pending request per map and user. Expires after seven days (24.21.7).",
+  "type": "object",
+  "required": ["id", "mapId", "userId", "label", "requestedRole", "status", "createdAt", "expiresAt", "decidedAt"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "mapId": { "type": "string", "format": "uuid" },
+    "userId": { "type": "string", "format": "uuid" },
+    "label": { "type": "string" },
+    "requestedRole": {
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "name": { "type": "string" }
+      }
+    },
+    "status": { "type": "string", "enum": ["pending", "approved", "declined", "withdrawn", "expired"] },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "expiresAt": { "type": "string", "format": "date-time" },
+    "decidedAt": { "type": ["string", "null"], "format": "date-time" }
+  }
+}

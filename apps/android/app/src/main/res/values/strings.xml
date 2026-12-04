@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WayTogether</string>
+    <string name="nav_maps">Maps</string>
+    <string name="nav_account">Account</string>
+    <string name="account_title">Account</string>
+    <string name="account_sign_out">Sign out</string>
+    <string name="account_error_network">Could not reach WayTogether. Check your connection and try again.</string>
+    <string name="account_error_unknown">Sign-out failed. Try again.</string>
+</resources>

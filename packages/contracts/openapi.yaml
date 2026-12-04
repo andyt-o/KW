@@ -1,0 +1,3879 @@
+# WayTogether HTTP contract (release 1, web client). OpenAPI 3.1, source of truth for apps/web and services/backend.
+openapi: 3.1.0
+info:
+  title: WayTogether API
+  version: 1.0.0
+  description: >-
+    Release 1 HTTP contract for the Svelte web client. Requirements draft 7 (sections 24.16 to 24.24 win over older text). The word trip in older text is now map.
+    Collaboration (Yjs over Hocuspocus) runs over WebSocket and is not listed here; this contract only issues its token (POST /maps/{mapId}/collab-tokens).
+    Authentication: account holders use the waytogether_session cookie. Guests use the waytogether_map_access cookie, which is bound to one map on the server.
+    Every state-changing request (POST, PUT, PATCH, DELETE) must send the X-WayTogether-Client header with the value web, ios, or android, matching the client. Lists are cursor paginated with the cursor, limit, and nextCursor fields.
+    Map items carry no author (24.18.1). Votes are keyed by user ID. Provider keys are never returned.
+    Non-members receive 404 for private maps, so the existence of a private map is not revealed.
+servers:
+  - url: https://api.example.com/v1
+    description: Placeholder. Replace with the real base URL per environment.
+tags:
+  - name: Auth
+    description: Sign-up and sign-in for account holders (requirements 3.1, 3.2).
+  - name: Account
+    description: Profile, username, preferences, data export, account deletion, and terms (requirements 3, 11, 12, 24.1, 24.2).
+  - name: Maps
+    description: Map lifecycle, dashboard, and discovery (requirements 24.9, 24.20, 24.21).
+  - name: Roles
+    description: Per-map roles and permission flags (requirements 24.4, 24.17).
+  - name: Members
+    description: Members, role changes, removal, and guest sessions (requirements 3.5, 3.6, 24.16).
+  - name: Invitations
+    description: Invite links and join approvals (requirements 24.5, 24.16.2).
+  - name: Ownership
+    description: Ownership transfer queue (requirements 24.13).
+  - name: Access requests
+    description: Requests from viewers on public maps (requirements 24.21.6 to 24.21.8).
+  - name: Stops
+    description: Stops in the plan (requirements 5.4 to 5.6).
+  - name: Places
+    description: Geocoding, places, and promotions (requirements 6.2, 6.3, 8).
+  - name: Route options
+    description: Travel options between stops (requirements 7.1 to 7.4).
+  - name: Map styles
+    description: Base map styles the backend lists (styling 3.12).
+  - name: Polls
+    description: Group polls, votes, and tiebreaks (requirements 18.2, 18.13).
+  - name: Chat
+    description: Member chat room (requirements 24.19).
+  - name: Comments
+    description: Comments on public maps, separate from the member chat (requirements 24.21.4, 24.21.5, 24.21.10).
+  - name: Proposals
+    description: Proposed changes to the shared plan (requirements 24.4.2, 24.6.4, 24.7.4).
+  - name: Uploads
+    description: Images stored on a map (requirements 24.9.2, 24.9.3).
+  - name: Trash
+    description: Removed items awaiting purge (requirements 24.7).
+  - name: Audit log
+    description: Snapshot-level events on a map (requirements 24.10).
+  - name: Collaboration
+    description: Token for the Yjs WebSocket (requirements 4).
+  - name: Billing
+    description: Subscription checkout (hosted and embedded), checkout outcome, subscription status, and hosted invoice management (requirements 24.23).
+  - name: AI assists
+    description: Agent suggestions for one map, and ranking of public maps for a user's interests (requirements 9.12 to 9.21, 24.21).
+paths:
+  /accounts:
+    post:
+      tags: [Auth]
+      operationId: createAccount
+      summary: Sign up with email and password
+      description: Creates an account and signs it in. Requires acceptance of the current terms (requirements 3.1, 11.1). Passwords are stored as salted scrypt hashes.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignUpRequest'
+      responses:
+        '201':
+          description: Account created. The session cookie is set.
+          headers:
+            Set-Cookie:
+              description: waytogether_session, HttpOnly, Secure, SameSite=Lax, Path=/v1.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /sessions:
+    post:
+      tags: [Auth]
+      operationId: createSession
+      summary: Sign in with email and password
+      description: Starts an account session (requirements 3.2). Session length is open (requirements 25, 3.2).
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignInRequest'
+      responses:
+        '200':
+          description: Signed in. The session cookie is set.
+          headers:
+            Set-Cookie:
+              description: waytogether_session, HttpOnly, Secure, SameSite=Lax, Path=/v1.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /sessions/current:
+    delete:
+      tags: [Auth]
+      operationId: deleteCurrentSession
+      summary: Sign out
+      description: Revokes the current account session and clears the session cookie (requirements 3.2).
+      security:
+        - accountSession: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '204':
+          description: Signed out.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /me:
+    get:
+      tags: [Account]
+      operationId: getMe
+      summary: Get the caller's profile
+      description: Returns the caller profile. Guests holding a map access token receive their guest profile with isGuest true (requirements 24.16.1).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      responses:
+        '200':
+          description: The caller profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    patch:
+      tags: [Account]
+      operationId: updateMe
+      summary: Update display name, icon, or profile visibility
+      description: Changes the display name, profile icon, and profile visibility (requirements 3.7, 24.2). The username changes through PUT /me/username (24.1.1).
+      security:
+        - accountSession: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMeRequest'
+      responses:
+        '200':
+          description: The updated profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags: [Account]
+      operationId: deleteMe
+      summary: Delete the account
+      description: >-
+        Deletes the account and removes it from all maps (requirements 12.5, 24.12). deletionMode chooses what happens to the name on the user content. keep leaves the name. anonymise (default, 24.12.2) replaces it with a masked label. Account deletion never removes content (24.12.3).
+        Returns 409 while the user still owns a map with other members. The owner must transfer or delete each such map first (requirements 12.7).
+      security:
+        - accountSession: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+        - name: deletionMode
+          in: query
+          required: false
+          description: Name handling on user content. Defaults to anonymise.
+          schema:
+            type: string
+            enum: [keep, anonymise]
+            default: anonymise
+      responses:
+        '204':
+          description: Account deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /me/username:
+    put:
+      tags: [Account]
+      operationId: updateUsername
+      summary: Change the username
+      description: Changes the username once per calendar month (24.1.1). The name must be unique (409). Profanity or a monthly limit breach returns 422 (24.1.2).
+      security:
+        - accountSession: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUsernameRequest'
+      responses:
+        '200':
+          description: The updated profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /me/preferences:
+    get:
+      tags: [Account]
+      operationId: getPreferences
+      summary: Get appearance and plan preferences
+      description: Returns the caller preferences (styling.md section 3). Guests holding a map access token also have preferences (24.16.1).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      responses:
+        '200':
+          description: The preferences.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/preferences.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    put:
+      tags: [Account]
+      operationId: updatePreferences
+      summary: Replace preferences
+      description: Replaces the full preference set. The client sends every field. Reset actions in styling 3.21 are client-side.
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/preferences.json'
+      responses:
+        '200':
+          description: The stored preferences.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/preferences.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /me/guest-conversions:
+    post:
+      tags: [Account]
+      operationId: convertGuestToAccount
+      summary: Convert the current guest to an account
+      description: Requires a guest map access token. Adds the email, password, and username to the same user ID, so the membership, role, proposals, votes, and comments stay (requirements 24.3.5, 24.16.7). Sets the account session cookie. Returns 403 for account holders. Email verification is not defined yet, so the email is stored as given (see docs/pages.md open items).
+      security:
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GuestConversionRequest'
+      responses:
+        '200':
+          description: The converted account. The session cookie is set.
+          headers:
+            Set-Cookie:
+              description: waytogether_session, HttpOnly, Secure, SameSite=Lax, Path=/v1.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /me/export:
+    get:
+      tags: [Account]
+      operationId: exportMyData
+      summary: Export the caller data
+      description: Returns the data held for the caller as one JSON document (requirements 12.5).
+      security:
+        - accountSession: []
+      responses:
+        '200':
+          description: The export. Sent as an attachment.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataExport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /terms/current:
+    get:
+      tags: [Account]
+      operationId: getCurrentTerms
+      summary: Get the current terms version
+      description: Public. The client shows this before sign-up and after a change (requirements 11.1 to 11.3).
+      security: []
+      responses:
+        '200':
+          description: The current terms.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/terms.json'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /me/terms-acceptances:
+    post:
+      tags: [Account]
+      operationId: acceptTerms
+      summary: Accept a terms version
+      description: Records the acceptance with its version and time (requirements 11.1, 11.2). The version must be the current version (422 otherwise).
+      security:
+        - accountSession: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptTermsRequest'
+      responses:
+        '201':
+          description: The recorded acceptance.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TermsAcceptance'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps:
+    get:
+      tags: [Maps]
+      operationId: listMaps
+      summary: List the caller maps (dashboard)
+      description: All maps the caller belongs to, or the recently accessed ones (24.20.1, 24.20.2). Trashed maps are excluded (24.20.3).
+      security:
+        - accountSession: []
+      parameters:
+        - name: view
+          in: query
+          required: false
+          description: all lists every map. recent lists recently accessed maps.
+          schema:
+            type: string
+            enum: [all, recent]
+            default: all
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of maps.
+          content:
+            application/json:
+              schema: { type: object, required: [items, nextCursor], additionalProperties: false, properties: { items: { type: array, items: { $ref: './schemas/map.json' } }, nextCursor: { $ref: '#/components/schemas/NextCursor' } } }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [Maps]
+      operationId: createMap
+      summary: Create a map
+      description: Creates a map. The caller becomes its owner (requirements 3.3). Four default roles are created, named owner, editor, proposer and viewer (24.22.4). The default quota is 50 MiB (24.9.1).
+      security:
+        - accountSession: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMapRequest'
+      responses:
+        '201':
+          description: The created map.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/map.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+    get:
+      tags: [Maps]
+      operationId: getMap
+      summary: Get a map
+      description: Requires canView. A signed-out visitor or a non-member reads a public map with role null (24.21.3). Private maps return 404 to non-members. Non-members do not receive storageBytesUsed or storageQuotaBytes (24.22.12).
+      security:
+        - {}
+        - accountSession: []
+        - mapAccess: []
+      responses:
+        '200':
+          description: The map.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/map.json'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    patch:
+      tags: [Maps]
+      operationId: updateMap
+      summary: Update map settings
+      description: Requires canModerate (24.17.6, 24.21.1). Changes name, visibility, theme, and chat limits. Showcasing is set by WayTogether, not here (24.21.2).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMapRequest'
+      responses:
+        '200':
+          description: The updated map.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/map.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags: [Maps]
+      operationId: deleteMap
+      summary: Move a map to trash
+      description: Requires owner. The map moves to trash and is purged on the trash schedule (24.7.1, 24.7.2). Emptying trash removes it permanently.
+      security:
+        - accountSession: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '204':
+          description: The map moved to trash.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /discover:
+    get:
+      tags: [Maps]
+      operationId: discoverMaps
+      summary: List public maps
+      description: No role flag applies. Public maps for discovery (24.21.1), with no sign-in needed (24.21.3). showcased true returns only maps WayTogether has featured (24.21.2). Non-members do not receive storage values (24.22.12).
+      security: []
+      parameters:
+        - name: showcased
+          in: query
+          required: false
+          description: Filter to showcased maps when true.
+          schema:
+            type: boolean
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of public maps.
+          content:
+            application/json:
+              schema: { type: object, required: [items, nextCursor], additionalProperties: false, properties: { items: { type: array, items: { $ref: './schemas/map.json' } }, nextCursor: { $ref: '#/components/schemas/NextCursor' } } }
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /discover/ai-assists:
+    post:
+      tags: [AI assists]
+      operationId: createDiscoverAiAssist
+      summary: Rank public maps for the caller's interests
+      description: >-
+        Requires a signed-in account holder (requirements 9.14). Guests with only a map access cookie get 403 FORBIDDEN, and signed-out callers get 401 UNAUTHENTICATED. The backend picks up to 100 candidate maps from its public-map data (24.21.1) and never sends a private map. The agent returns the candidates that fit, sorted by score, highest first. Each result carries the map as GET /discover serves it, with role null and no storage fields (24.22.12). Results are not saved. The run counts against the caller's agent runs and allowance (9.16, 9.17).
+      security:
+        - accountSession: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiscoverAssistRequest'
+      responses:
+        '200':
+          description: The run finished. results is empty when no candidate fits.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscoverAssistResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '402':
+          $ref: '#/components/responses/AllowanceExhausted'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/AgentLimited'
+        '503':
+          $ref: '#/components/responses/AgentUnavailable'
+  /maps/{mapId}/roles:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+    get:
+      tags: [Roles]
+      operationId: listMapRoles
+      summary: List roles on a map
+      description: Requires canView (24.17.1). Not paginated; a map has a small number of roles.
+      security:
+        - accountSession: []
+        - mapAccess: []
+      responses:
+        '200':
+          description: The roles of the map.
+          content:
+            application/json:
+              schema: { type: object, required: [items], additionalProperties: false, properties: { items: { type: array, items: { $ref: './schemas/map-role.json' } } } }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [Roles]
+      operationId: createMapRole
+      summary: Create a role
+      description: Requires owner (24.17.1, 24.4.1). The permission set is replaced as a whole and must list all twelve flags (24.22.1).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MapRoleInput'
+      responses:
+        '201':
+          description: The created role.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/map-role.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/roles/{roleId}:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+      - $ref: '#/components/parameters/RoleId'
+    patch:
+      tags: [Roles]
+      operationId: updateMapRole
+      summary: Update a role
+      description: Requires owner. Changing a permission changes every member with that role at once (24.17.3).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MapRoleUpdate'
+      responses:
+        '200':
+          description: The updated role.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/map-role.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags: [Roles]
+      operationId: deleteMapRole
+      summary: Delete a role
+      description: Requires owner. Returns 409 while members or invitations still use the role, or when it is the last role with canInvite or canModerate.
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '204':
+          description: The role was deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/members:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+    get:
+      tags: [Members]
+      operationId: listMembers
+      summary: List members
+      description: Requires canView. Guests appear as Guest N. Accounts appear with their display name, or a masked label when private (24.2.3, 24.16.3).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of members.
+          content:
+            application/json:
+              schema: { type: object, required: [items, nextCursor], additionalProperties: false, properties: { items: { type: array, items: { $ref: './schemas/member.json' } }, nextCursor: { $ref: '#/components/schemas/NextCursor' } } }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/members/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+      - $ref: '#/components/parameters/MemberUserId'
+    patch:
+      tags: [Members]
+      operationId: updateMemberRole
+      summary: Change a member role
+      description: Requires canModerate (24.24.4). Returns 403 with PERMISSION_GRANT_REQUIRES_MODERATOR for a caller without canModerate, GUEST_CANNOT_GRANT_PERMISSION for guests, and OWNER_ROLE_NOT_GRANTABLE when the target role is the owner role (24.24.5). Returns 409 with OWNERSHIP_TRANSFER_REQUIRED to change the role of the current owner (24.13). Takes effect on the member next request (requirements 3.6).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeMemberRoleRequest'
+      responses:
+        '200':
+          description: The updated member.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/member.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags: [Members]
+      operationId: removeMember
+      summary: Remove a member
+      description: Requires canRemoveMembers (24.4.3). Removing a guest ends the membership and its password, and frees a guest slot (24.3.9, 24.16.5). The removal applies on the next request (requirements 3.6). Removing an account member does not remove content.
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '204':
+          description: The member was removed.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/members/me/guest-password:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+    put:
+      tags: [Members]
+      operationId: setGuestPassword
+      summary: Set or clear the guest password for this map
+      description: No role flag applies. Only a guest membership on this map can set its password (24.16.4). A null password clears it. Returns 403 for account holders.
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetGuestPasswordRequest'
+      responses:
+        '204':
+          description: The password was stored or cleared.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/guest-sessions:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+    post:
+      tags: [Members]
+      operationId: createGuestSession
+      summary: Return to a map as a guest
+      description: No role flag applies. Signs a guest back into one map with its Guest N name and the membership password (24.16.4, 24.16.6). Rate-limited per name and per IP address (24.3.3). The result is a map access token, not an account session.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GuestSessionRequest'
+      responses:
+        '200':
+          description: The guest session. The map access cookie is set.
+          headers:
+            Set-Cookie:
+              description: waytogether_map_access, HttpOnly, Secure, SameSite=Lax, Path=/v1, bound to this map.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestSession'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/invitations:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+    get:
+      tags: [Invitations]
+      operationId: listInvitations
+      summary: List invite links
+      description: Requires canInvite (24.17.7). Tokens are never listed.
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of invite links.
+          content:
+            application/json:
+              schema: { type: object, required: [items, nextCursor], additionalProperties: false, properties: { items: { type: array, items: { $ref: './schemas/invitation.json' } }, nextCursor: { $ref: '#/components/schemas/NextCursor' } } }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [Invitations]
+      operationId: createInvitation
+      summary: Create an invite link
+      description: Requires canInvite and an account holder (24.24.1). Guests always get 403 with GUEST_CANNOT_INVITE. A roleId other than viewer also requires canModerate (24.24.3). The owner role is never granted (OWNER_ROLE_NOT_GRANTABLE, 24.24.5). When roleId is omitted, the role is proposer if the caller has canModerate, otherwise viewer (24.24.6). The token is returned once, in this response only. view_only links must use a role with no flag other than canView and canViewAuditLog (24.5.4). Links that let guests or editors join need approval (24.5.2).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateInvitationRequest'
+      responses:
+        '201':
+          description: The created link with its token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedInvitation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/invitations/{invitationId}:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+      - $ref: '#/components/parameters/InvitationId'
+    delete:
+      tags: [Invitations]
+      operationId: revokeInvitation
+      summary: Revoke an invite link
+      description: Requires canInvite. Revokes any link (24.5.5).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '204':
+          description: The link was revoked.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /invitations/{token}:
+    parameters:
+      - $ref: '#/components/parameters/InvitationToken'
+    get:
+      tags: [Invitations]
+      operationId: previewInvitation
+      summary: Preview an invite link
+      description: Public. Shows the map name, role name, kind, and expiry before the visitor joins (24.5). Unknown, revoked, and expired tokens return 404 so that tokens cannot be probed.
+      security: []
+      responses:
+        '200':
+          description: The link preview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationPreview'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /invitations/{token}/acceptances:
+    parameters:
+      - $ref: '#/components/parameters/InvitationToken'
+    post:
+      tags: [Invitations]
+      operationId: acceptInvitation
+      summary: Join a map with an account
+      description: Requires a signed-in account (requirements 3.4). Returns 200 when the membership is created, and 202 when the link needs approval (24.5.2). Approval waits until an approver is online and expires with the link (24.5.3).
+      security:
+        - accountSession: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '200':
+          description: Joined.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcceptInvitationResult'
+        '202':
+          description: Waiting for approval.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcceptInvitationResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /invitations/{token}/guest-joins:
+    parameters:
+      - $ref: '#/components/parameters/InvitationToken'
+    post:
+      tags: [Invitations]
+      operationId: joinAsGuest
+      summary: Join a map as a guest
+      description: No role flag applies. Creates a guest membership named Guest N, where N is the lowest free number on the map (24.16.2, 24.16.3). Returns 409 when the map already has 5 guests whose role has canPropose or any canEdit* flag (24.3.7, 24.22.9). Returns 202 when the link needs approval (24.5.2); poll getGuestJoinStatus for the outcome. The map access cookie is set on success.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '201':
+          description: Joined as a guest. The map access cookie is set.
+          headers:
+            Set-Cookie:
+              description: waytogether_map_access, HttpOnly, Secure, SameSite=Lax, Path=/v1, bound to this map.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestJoinResult'
+        '202':
+          description: Waiting for approval. No cookie is set.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestJoinResult'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /invitations/{token}/guest-joins/{joinRequestId}:
+    parameters:
+      - $ref: '#/components/parameters/InvitationToken'
+      - $ref: '#/components/parameters/JoinRequestId'
+    get:
+      tags: [Invitations]
+      operationId: getGuestJoinStatus
+      summary: Read the outcome of a guest join that needs approval
+      description: No role flag applies. The guest polls this after a 202 from joinAsGuest. Returns pending_approval until an approver decides. When approved, returns joined with the Guest N name and sets the map access cookie. Returns declined or expired otherwise (24.5.3, 24.16.2). The invite token and the join request ID are the credentials. Unknown tokens and IDs return 404.
+      security: []
+      responses:
+        '200':
+          description: The current status of the join request.
+          headers:
+            Set-Cookie:
+              description: waytogether_map_access, set only when status is joined. HttpOnly, Secure, SameSite=Lax, Path=/v1, bound to this map.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestJoinResult'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/join-requests:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+    get:
+      tags: [Invitations]
+      operationId: listJoinRequests
+      summary: List pending join requests
+      description: Requires canInvite (24.5.2).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of join requests.
+          content:
+            application/json:
+              schema: { type: object, required: [items, nextCursor], additionalProperties: false, properties: { items: { type: array, items: { $ref: './schemas/join-request.json' } }, nextCursor: { $ref: '#/components/schemas/NextCursor' } } }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/join-requests/{joinRequestId}/approve:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+      - $ref: '#/components/parameters/JoinRequestId'
+    post:
+      tags: [Invitations]
+      operationId: approveJoinRequest
+      summary: Approve a join request
+      description: Requires canInvite. A request for a role above viewer also requires canModerate (24.24.4). Returns 403 with GUEST_CANNOT_GRANT_PERMISSION for guests. Creates the membership at the invitation role (24.5.2).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '200':
+          description: The request was approved.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/join-request.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/join-requests/{joinRequestId}/decline:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+      - $ref: '#/components/parameters/JoinRequestId'
+    post:
+      tags: [Invitations]
+      operationId: declineJoinRequest
+      summary: Decline a join request
+      description: Requires canInvite (24.5.2).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '200':
+          description: The request was declined.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/join-request.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/ownership-offers:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+    post:
+      tags: [Ownership]
+      operationId: createOwnershipOffer
+      summary: Offer a map to a member
+      description: Requires owner. Queues a transfer for 7 days (24.13.1). The chosen recipient is position 1. Only account members can receive an offer (422 for guests). Returns 409 when another offer for this map is already accepted.
+      security:
+        - accountSession: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOwnershipOfferRequest'
+      responses:
+        '201':
+          description: The queued offer.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/ownership-offer.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /me/ownership-offers:
+    get:
+      tags: [Ownership]
+      operationId: listMyOwnershipOffers
+      summary: List my ownership offers
+      description: The caller inbox of map transfers (24.13.5).
+      security:
+        - accountSession: []
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of offers.
+          content:
+            application/json:
+              schema: { type: object, required: [items, nextCursor], additionalProperties: false, properties: { items: { type: array, items: { $ref: './schemas/ownership-offer.json' } }, nextCursor: { $ref: '#/components/schemas/NextCursor' } } }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /ownership-offers/{offerId}/accept:
+    parameters:
+      - $ref: '#/components/parameters/OfferId'
+    post:
+      tags: [Ownership]
+      operationId: acceptOwnershipOffer
+      summary: Accept a map
+      description: Recipient only. The map moves to the recipient as owner. Returns 409 when the recipient storage is full, which passes the offer to the next person (24.13.4).
+      security:
+        - accountSession: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '200':
+          description: The offer was accepted.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/ownership-offer.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /ownership-offers/{offerId}/decline:
+    parameters:
+      - $ref: '#/components/parameters/OfferId'
+    post:
+      tags: [Ownership]
+      operationId: declineOwnershipOffer
+      summary: Decline a map
+      description: Recipient only. The map passes to the next person in line (24.13.4). When the recipient is last in line, deleteMap true moves the map to trash instead (24.13.7). Otherwise deleteMap true returns 409.
+      security:
+        - accountSession: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeclineOwnershipOfferRequest'
+      responses:
+        '200':
+          description: The offer was declined.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/ownership-offer.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/requestable-roles:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+    get:
+      tags: [Access requests]
+      operationId: listRequestableRoles
+      summary: List roles a non-member can request
+      description: No role flag applies. A signed-in account that can view the map may list roles. A non-member of a public map, or a member with canView such as an invitee at viewer role, may list them (24.21.6, 24.24.6). Lists roles that grant a flag beyond canView. Roles with canInvite, canModerate, or canRemoveMembers are never listed (24.22.13). Private maps return 404 to non-members.
+      security:
+        - accountSession: []
+      responses:
+        '200':
+          description: The roles that can be requested. Not paginated.
+          content:
+            application/json:
+              schema: { type: object, required: [items], additionalProperties: false, properties: { items: { type: array, items: { $ref: './schemas/map-role.json' } } } }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/access-requests:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+    get:
+      tags: [Access requests]
+      operationId: listAccessRequests
+      summary: List access requests
+      description: Requires canInvite (24.21.6).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of access requests.
+          content:
+            application/json:
+              schema: { type: object, required: [items, nextCursor], additionalProperties: false, properties: { items: { type: array, items: { $ref: './schemas/access-request.json' } }, nextCursor: { $ref: '#/components/schemas/NextCursor' } } }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [Access requests]
+      operationId: createAccessRequest
+      summary: Request a higher role on a public map
+      description: No role flag applies. An account holder who can view the map may request a role. A non-member of a public map, or a member with canView, may request (24.21.6, 24.24.6). requestedRoleId must be a role from listRequestableRoles (422 otherwise). One pending request per map and user (409). Requests expire after 7 days (24.21.7). Guests and signed-out visitors cannot request. Private maps return 404 to non-members.
+      security:
+        - accountSession: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAccessRequestRequest'
+      responses:
+        '201':
+          description: The pending request.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/access-request.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/access-requests/{accessRequestId}/approve:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+      - $ref: '#/components/parameters/AccessRequestId'
+    post:
+      tags: [Access requests]
+      operationId: approveAccessRequest
+      summary: Approve an access request
+      description: Requires canInvite and canModerate. Every access request names a role above viewer, so approval is a grant (24.24.4). Returns 403 with PERMISSION_GRANT_REQUIRES_MODERATOR for a caller without canModerate, and GUEST_CANNOT_GRANT_PERMISSION for guests. Creates or updates the membership at the requested role (24.21.8).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '200':
+          description: Approved.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/access-request.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/access-requests/{accessRequestId}/decline:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+      - $ref: '#/components/parameters/AccessRequestId'
+    post:
+      tags: [Access requests]
+      operationId: declineAccessRequest
+      summary: Decline an access request
+      description: Requires canInvite (24.21.6).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '200':
+          description: Declined.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/access-request.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/access-requests/{accessRequestId}/withdraw:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+      - $ref: '#/components/parameters/AccessRequestId'
+    post:
+      tags: [Access requests]
+      operationId: withdrawAccessRequest
+      summary: Withdraw my access request
+      description: No role flag applies. Requester only.
+      security:
+        - accountSession: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '200':
+          description: Withdrawn.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/access-request.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/stops:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+    get:
+      tags: [Stops]
+      operationId: listStops
+      summary: List stops
+      description: Requires canView. Dated stops come first in date order, then undated stops in creation order (requirements 5.5). Stops carry no author (24.18.1).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of stops.
+          content:
+            application/json:
+              schema: { type: object, required: [items, nextCursor], additionalProperties: false, properties: { items: { type: array, items: { $ref: './schemas/stop.json' } }, nextCursor: { $ref: '#/components/schemas/NextCursor' } } }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [Stops]
+      operationId: createStop
+      summary: Add a stop
+      description: Requires canEditStops (24.22.1). A stop needs a place or a label. The place must come from POST /places (5.4).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateStopRequest'
+      responses:
+        '201':
+          description: The created stop.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/stop.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/stops/{stopId}:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+      - $ref: '#/components/parameters/StopId'
+    patch:
+      tags: [Stops]
+      operationId: updateStop
+      summary: Update a stop
+      description: Requires canEditStops (24.22.1). Changing the place, date, time, timezone, or section does not change other stops.
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStopRequest'
+      responses:
+        '200':
+          description: The updated stop.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/stop.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags: [Stops]
+      operationId: deleteStop
+      summary: Remove a stop
+      description: Requires canEditStops (24.22.2). The stop moves to trash (24.7.1). Route options that used it move to trash too.
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '204':
+          description: The stop moved to trash.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /geocode:
+    get:
+      tags: [Places]
+      operationId: geocode
+      summary: Search for a place or address
+      description: Returns candidates from the configured provider (requirements 6.2). Each candidate carries a short-lived token for POST /places. Provider keys and provider names are never returned. Counted against the caller limit (requirements 10.4). A provider outage returns 503.
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Search text.
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 200
+        - name: lang
+          in: query
+          required: false
+          description: BCP 47 language for result names.
+          schema:
+            type: string
+            maxLength: 35
+        - name: biasLat
+          in: query
+          required: false
+          description: Latitude to bias results toward, rounded to the precision in requirements 6.5. Must come with biasLng.
+          schema:
+            type: number
+            format: double
+            minimum: -90
+            maximum: 90
+        - name: biasLng
+          in: query
+          required: false
+          description: Longitude to bias results toward. Must come with biasLat.
+          schema:
+            type: number
+            format: double
+            minimum: -180
+            maximum: 180
+      responses:
+        '200':
+          description: Candidates, best match first. Not paginated.
+          content:
+            application/json:
+              schema: { type: object, required: [results], additionalProperties: false, properties: { results: { type: array, items: { $ref: './schemas/geocode-candidate.json' } } } }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailable'
+  /places:
+    post:
+      tags: [Places]
+      operationId: createPlace
+      summary: Save a place from a search candidate
+      description: Stores the candidate as a place and returns it. Returns 200 when the place already exists and 201 when it is new. Coordinates come from the backend candidate, never from the client (requirements 6.3).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePlaceRequest'
+      responses:
+        '200':
+          description: The place already existed.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/place.json'
+        '201':
+          description: The place was created.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/place.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /places/{placeId}/promotions:
+    parameters:
+      - $ref: '#/components/parameters/PlaceId'
+    get:
+      tags: [Places]
+      operationId: listPlacePromotions
+      summary: List promotions for a place
+      description: Promotions with validity dates and source (requirements 8.1 to 8.5). The caller must be signed in or hold a map access token.
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - name: activeOnly
+          in: query
+          required: false
+          description: When true, only promotions valid today are returned.
+          schema:
+            type: boolean
+            default: true
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of promotions.
+          content:
+            application/json:
+              schema: { type: object, required: [items, nextCursor], additionalProperties: false, properties: { items: { type: array, items: { $ref: './schemas/promotion.json' } }, nextCursor: { $ref: '#/components/schemas/NextCursor' } } }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/route-options:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+    get:
+      tags: [Route options]
+      operationId: listRouteOptions
+      summary: List route options
+      description: Requires canView (requirements 7.3).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of route options.
+          content:
+            application/json:
+              schema: { type: object, required: [items, nextCursor], additionalProperties: false, properties: { items: { type: array, items: { $ref: './schemas/route-option.json' } }, nextCursor: { $ref: '#/components/schemas/NextCursor' } } }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [Route options]
+      operationId: createRouteOptions
+      summary: Request route options between two stops
+      description: Requires canEditRoutes (24.22.1). Returns one option per requested mode (requirements 7.1). walk and vehicle return an estimate from the routing provider. bus, train, and plane return status no_estimate with null duration and distance (requirements 7.6, 18.14.3). The two stops must differ and belong to this map. A provider outage for walk or vehicle returns 503.
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRouteOptionsRequest'
+      responses:
+        '201':
+          description: The route options, one per mode.
+          content:
+            application/json:
+              schema: { type: object, required: [items], additionalProperties: false, properties: { items: { type: array, items: { $ref: './schemas/route-option.json' } } } }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailable'
+  /maps/{mapId}/route-options/{routeOptionId}:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+      - $ref: '#/components/parameters/RouteOptionId'
+    patch:
+      tags: [Route options]
+      operationId: updateRouteOption
+      summary: Mark a route option as preferred
+      description: Requires canEditRoutes (requirements 7.4). Setting isPreferred true clears the preference on the other options between the same two stops, so each pair has at most one preferred option.
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRouteOptionRequest'
+      responses:
+        '200':
+          description: The updated route option.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/route-option.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/ai-assists:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+    post:
+      tags: [AI assists]
+      operationId: createMapAiAssist
+      summary: Ask the agent for suggestions on a map
+      description: >-
+        Runs the agent for one intent on this map: suggest_places, find_promotions, or find_transport (requirements 9.12). Requires canEditStops (24.22.1), because a suggested place is applied as a stop and stops have no proposal path (24.22.3). Only account holders can call it. Guests get 403 FORBIDDEN, and signed-out callers get 401 UNAUTHENTICATED. A non-member gets 404 on a private map and 403 on a public map. The backend builds the map context from its own data, with stop coordinates rounded to 3 decimal places (6.5). Suggestions are not saved. The client saves a suggested place with POST /places, using its candidateToken, and adds the stop with POST /maps/{mapId}/stops, only after the user confirms (9.13). Each run counts against the caller's agent runs and allowance (9.16, 9.17). Lists are empty when nothing matched.
+      security:
+        - accountSession: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MapAssistRequest'
+      responses:
+        '200':
+          description: The run finished. Each list is empty when the intent did not ask for it or nothing matched.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MapAssistResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '402':
+          $ref: '#/components/responses/AllowanceExhausted'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/AgentLimited'
+        '503':
+          $ref: '#/components/responses/AgentUnavailable'
+  /map-styles:
+    get:
+      tags: [Map styles]
+      operationId: listMapStyles
+      summary: List base map styles
+      description: Public. Only styles the backend lists are returned (styling 3.12). No styleUrl contains a provider key.
+      security: []
+      responses:
+        '200':
+          description: The listed styles.
+          content:
+            application/json:
+              schema: { type: object, required: [items], additionalProperties: false, properties: { items: { type: array, items: { $ref: './schemas/map-style.json' } } } }
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/polls:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+    get:
+      tags: [Polls]
+      operationId: listPolls
+      summary: List polls on a map
+      description: Requires canView. Polls with tallies (requirements 18.2.2).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of polls.
+          content:
+            application/json:
+              schema: { type: object, required: [items, nextCursor], additionalProperties: false, properties: { items: { type: array, items: { $ref: './schemas/poll.json' } }, nextCursor: { $ref: '#/components/schemas/NextCursor' } } }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [Polls]
+      operationId: createPoll
+      summary: Create a poll
+      description: Requires canPropose (24.22.3). Each option may be restricted to roles (24.17.5), or may allow guests (24.4.7). Closing time is optional.
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePollRequest'
+      responses:
+        '201':
+          description: The created poll.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/poll.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /polls/{pollId}:
+    parameters:
+      - $ref: '#/components/parameters/PollId'
+    get:
+      tags: [Polls]
+      operationId: getPoll
+      summary: Get a poll with tallies
+      description: Requires canView. Returns counts and the caller vote. Voter identities are never listed.
+      security:
+        - accountSession: []
+        - mapAccess: []
+      responses:
+        '200':
+          description: The poll.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/poll.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /polls/{pollId}/votes/me:
+    parameters:
+      - $ref: '#/components/parameters/PollId'
+    put:
+      tags: [Polls]
+      operationId: setMyVote
+      summary: Vote or change my vote
+      description: Requires canView. Every member can vote (24.17.4). The option must be open to the caller role or guest status (403 otherwise), and the poll must be open (409 when closed). One vote per member per poll (24.18.2).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoteRequest'
+      responses:
+        '200':
+          description: The poll with updated tallies.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/poll.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags: [Polls]
+      operationId: deleteMyVote
+      summary: Remove my vote
+      description: Requires canView. Removes the caller vote on this poll. Returns 409 when the poll is closed.
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '204':
+          description: The vote was removed.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /polls/{pollId}/tiebreaks:
+    parameters:
+      - $ref: '#/components/parameters/PollId'
+    post:
+      tags: [Polls]
+      operationId: createTiebreak
+      summary: Pick a winner by coin, dice, or random pick
+      description: Requires canModerate (assumed; requirements 18.13.5 is open). The backend draws the result from a cryptographically secure source (18.13.2). The response gives the seed commitment and the revealed seed so members can check the result (18.13.3).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTiebreakRequest'
+      responses:
+        '201':
+          description: The tiebreak result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TiebreakResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/chat/messages:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+    get:
+      tags: [Chat]
+      operationId: listChatMessages
+      summary: Read chat messages
+      description: >-
+        Requires canView. Chat is polled, not pushed, in release 1 (requirements 24.19). Results are oldest first. Pass newestCursor as after to fetch messages posted since the last poll. Pass olderCursor as before to page back. Cursors are opaque strings, so this endpoint does not use the cursor and nextCursor fields.
+        Viewers can read the chat (24.19.2).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - name: after
+          in: query
+          required: false
+          description: Return messages newer than this cursor.
+          schema:
+            type: string
+        - name: before
+          in: query
+          required: false
+          description: Return messages older than this cursor.
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of messages.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [Chat]
+      operationId: postChatMessage
+      summary: Post a chat message
+      description: Requires canChat (24.22.8). Messages count against the map quota (24.19.7).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostChatMessageRequest'
+      responses:
+        '201':
+          description: The posted message.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/chat-message.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/chat/messages/{messageId}:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+      - $ref: '#/components/parameters/MessageId'
+    delete:
+      tags: [Chat]
+      operationId: deleteChatMessage
+      summary: Delete a chat message
+      description: Requires canChat to delete your own message. Deleting any other member message requires canModerate (24.22.8). The message moves to trash (24.7.1).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '204':
+          description: The message moved to trash.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/chat/messages/{messageId}/pin:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+      - $ref: '#/components/parameters/MessageId'
+    put:
+      tags: [Chat]
+      operationId: pinChatMessage
+      summary: Pin a chat message
+      description: Requires canChat (24.22.8). Pinned messages never expire (24.19.3).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '200':
+          description: The pinned message.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/chat-message.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags: [Chat]
+      operationId: unpinChatMessage
+      summary: Unpin a chat message
+      description: Requires canChat (24.22.8). The message follows the normal chat limits again.
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '200':
+          description: The unpinned message.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/chat-message.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/comments:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+    get:
+      tags: [Comments]
+      operationId: listComments
+      summary: List comments on a public map
+      description: Requires canView for members. Public maps are readable without a role (24.21.3, assumed). Hidden comments are returned only to members with canModerate (24.21.5). Private maps return 404 to non-members, and their comments are hidden from them (24.21.10).
+      security:
+        - {}
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of comments.
+          content:
+            application/json:
+              schema: { type: object, required: [items, nextCursor], additionalProperties: false, properties: { items: { type: array, items: { $ref: './schemas/comment.json' } }, nextCursor: { $ref: '#/components/schemas/NextCursor' } } }
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [Comments]
+      operationId: createComment
+      summary: Comment on a public map
+      description: No role flag applies. Account holders who can view the public map may comment (24.21.4). Guests and signed-out visitors cannot. The comment is separate from the member chat.
+      security:
+        - accountSession: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCommentRequest'
+      responses:
+        '201':
+          description: The posted comment.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/comment.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/comments/{commentId}:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+      - $ref: '#/components/parameters/CommentId'
+    delete:
+      tags: [Comments]
+      operationId: deleteOwnComment
+      summary: Delete my comment
+      description: No role flag applies. Author only. The comment moves to trash (24.21.5, 24.7.1). Moderators use hideComment instead.
+      security:
+        - accountSession: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '204':
+          description: The comment moved to trash.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/comments/{commentId}/hidden:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+      - $ref: '#/components/parameters/CommentId'
+    put:
+      tags: [Comments]
+      operationId: hideComment
+      summary: Hide a comment
+      description: Requires canModerate (24.21.5). The comment is kept and hidden from everyone except moderators.
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '200':
+          description: The hidden comment.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/comment.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags: [Comments]
+      operationId: unhideComment
+      summary: Unhide a comment
+      description: Requires canModerate (24.21.5).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '200':
+          description: The visible comment.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/comment.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/proposals:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+    get:
+      tags: [Proposals]
+      operationId: listProposals
+      summary: List proposals
+      description: Requires canAcceptProposals (24.4.2). Proposals carry their Yjs updates as base64 (24.6.4).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Filter by status. Defaults to pending.
+          schema:
+            type: string
+            enum: [pending, accepted, declined, withdrawn, expired]
+            default: pending
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of proposals.
+          content:
+            application/json:
+              schema: { type: object, required: [items, nextCursor], additionalProperties: false, properties: { items: { type: array, items: { $ref: './schemas/proposal.json' } }, nextCursor: { $ref: '#/components/schemas/NextCursor' } } }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [Proposals]
+      operationId: createProposal
+      summary: Propose a change to the plan
+      description: Requires canPropose or canEditPlan (24.22.3). The update is a Yjs update encoded as base64. The backend rejects bodies over its configured size with 413.
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProposalRequest'
+      responses:
+        '201':
+          description: The pending proposal.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/proposal.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/proposals/{proposalId}/accept:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+      - $ref: '#/components/parameters/ProposalId'
+    post:
+      tags: [Proposals]
+      operationId: acceptProposal
+      summary: Accept a proposal
+      description: Requires canAcceptProposals. The update is applied to the shared document (24.6.4). Returns 409 when the proposal is no longer pending or has expired.
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '200':
+          description: The accepted proposal.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/proposal.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/proposals/{proposalId}/decline:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+      - $ref: '#/components/parameters/ProposalId'
+    post:
+      tags: [Proposals]
+      operationId: declineProposal
+      summary: Decline a proposal
+      description: Requires canAcceptProposals (24.4.2).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '200':
+          description: The declined proposal.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/proposal.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/proposals/{proposalId}/withdraw:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+      - $ref: '#/components/parameters/ProposalId'
+    post:
+      tags: [Proposals]
+      operationId: withdrawProposal
+      summary: Withdraw my proposal
+      description: No role flag applies. The proposer only (24.4.6).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '200':
+          description: The withdrawn proposal.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/proposal.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/uploads:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+    post:
+      tags: [Uploads]
+      operationId: uploadImage
+      summary: Upload an image
+      description: Requires canEditMedia (24.22.1). The image is stored as sent, without resizing (24.24.8). The server checks the JPEG, PNG, or WebP signature in the file bytes and returns 422 for any other content. Returns 413 when the file is over the configured byte limit, and 409 with code QUOTA_FULL when the map quota is full (24.9.3).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadRequest'
+      responses:
+        '201':
+          description: The stored image.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/upload.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/uploads/{uploadId}:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+      - $ref: '#/components/parameters/UploadId'
+    get:
+      tags: [Uploads]
+      operationId: getUpload
+      summary: Read an image
+      description: Requires canView. Added to release 1 so the client can display uploads. Returns the stored image bytes.
+      security:
+        - accountSession: []
+        - mapAccess: []
+      responses:
+        '200':
+          description: The image bytes.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/trash:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+    get:
+      tags: [Trash]
+      operationId: listTrash
+      summary: List trash
+      description: Requires canView (24.22.11). Shows the purge date of each item (24.7.2).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of trash items.
+          content:
+            application/json:
+              schema: { type: object, required: [items, nextCursor], additionalProperties: false, properties: { items: { type: array, items: { $ref: './schemas/trash-item.json' } }, nextCursor: { $ref: '#/components/schemas/NextCursor' } } }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags: [Trash]
+      operationId: emptyTrash
+      summary: Empty trash
+      description: Requires canModerate (24.22.11). Every trash item is deleted permanently (24.7.3). This cannot be undone.
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '204':
+          description: Trash is empty.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/trash/{trashItemId}:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+      - $ref: '#/components/parameters/TrashItemId'
+    delete:
+      tags: [Trash]
+      operationId: deleteTrashItem
+      summary: Delete one trash item permanently
+      description: Requires canModerate (24.22.11). Permanent (24.7.3).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '204':
+          description: The item was deleted permanently.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/trash/{trashItemId}/restore:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+      - $ref: '#/components/parameters/TrashItemId'
+    post:
+      tags: [Trash]
+      operationId: restoreTrashItem
+      summary: Restore one trash item
+      description: Requires canEditStops for stops, canEditRoutes for route options, canEditMedia for uploads, canModerate for any chat message or comment, or canChat for the sender's own chat message (24.24.7). A comment can be restored by its account author. Returns 404 when the item was purged or never existed, 409 with PARENT_NOT_FOUND when its parent is gone, and 422 with NOT_RESTORABLE for poll and proposal items.
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '200':
+          description: The restored item reference. The trash item is removed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestoredTrashItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/audit-log:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+    get:
+      tags: [Audit log]
+      operationId: listAuditLog
+      summary: List audit log entries
+      description: Requires canViewAuditLog (24.10.5). Entries are snapshot-level events only (24.10.4). Summaries and clean-up are not in release 1.
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of audit entries, newest first.
+          content:
+            application/json:
+              schema: { type: object, required: [items, nextCursor], additionalProperties: false, properties: { items: { type: array, items: { $ref: './schemas/audit-entry.json' } }, nextCursor: { $ref: '#/components/schemas/NextCursor' } } }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /maps/{mapId}/collab-tokens:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+    post:
+      tags: [Collaboration]
+      operationId: createCollabToken
+      summary: Get a token for the collaboration socket
+      description: Requires canView. The token opens the Yjs document map:{mapId} on the Hocuspocus server. readOnly is true when the role lacks canEditPlan, and the server rejects writes from a read-only token (requirements 4.5, 24.22.6).
+      security:
+        - accountSession: []
+        - mapAccess: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '201':
+          description: The token and socket details.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/collab-token.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /billing/checkout-sessions:
+    post:
+      tags: [Billing]
+      operationId: createBillingCheckoutSession
+      summary: Start paid subscription checkout
+      description: Creates a hosted Stripe Checkout Session for the configured paid monthly price; the account's tier changes only after a validated webhook (requirements 24.23.1, 24.23.2).
+      security:
+        - accountSession: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '201':
+          description: Hosted checkout URL and expiry time.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingSession'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /billing/embedded-checkout-sessions:
+    post:
+      tags: [Billing]
+      operationId: createBillingEmbeddedCheckoutSession
+      summary: Start paid subscription checkout in the page
+      description: >-
+        Creates a Stripe Checkout Session with ui_mode embedded_page for the configured paid monthly price (requirements 24.23.11 to 24.23.14). The return_url is {webBaseUrl}/#/billing/return?session_id={CHECKOUT_SESSION_ID}. If the caller already has an open embedded session for the same Stripe customer, that session is returned again. An open hosted session is expired before the embedded session is created. Returns 409 SUBSCRIPTION_EXISTS when the caller already has an active or trialing paid subscription, and 409 CHECKOUT_IN_PROGRESS when another checkout for the caller is still settling. The account's tier changes only after a validated webhook (requirements 24.23.2). The publishableKey is browser-safe (requirements 24.23.12). Returns 503 BILLING_UNAVAILABLE when STRIPE_PUBLISHABLE_KEY is missing or Stripe cannot create the session.
+      security:
+        - accountSession: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '201':
+          description: Embedded checkout session with its client secret and the browser-safe publishable key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingEmbeddedCheckoutSession'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          description: Billing is unavailable (code BILLING_UNAVAILABLE). Stripe is unreachable, or the backend has no publishable key that matches its Stripe mode.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /billing/checkout-sessions/{sessionId}:
+    parameters:
+      - $ref: '#/components/parameters/CheckoutSessionId'
+    get:
+      tags: [Billing]
+      operationId: getBillingCheckoutSession
+      summary: Get the outcome of a checkout session
+      description: >-
+        Returns the Stripe status of a checkout session that the caller started, and the caller's effective tier read from the database at request time (requirements 24.23.15). The return page uses it to show the outcome while the webhook lands. It never grants or changes entitlements (requirements 24.23.2). Returns 404 when the session does not exist or its client_reference_id is not the caller.
+      security:
+        - accountSession: []
+      responses:
+        '200':
+          description: Checkout session status and effective tier.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingCheckoutSessionStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          description: Billing is unavailable (code BILLING_UNAVAILABLE). Stripe is unreachable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /billing/portal-sessions:
+    post:
+      tags: [Billing]
+      operationId: createBillingPortalSession
+      summary: Open subscription and invoice management
+      description: Creates a hosted Stripe customer portal session for subscription changes and invoices (requirements 24.23.5).
+      security:
+        - accountSession: []
+      parameters:
+        - $ref: '#/components/parameters/WayTogetherClient'
+      responses:
+        '201':
+          description: Hosted customer portal URL and expiry time.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingSession'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /billing/subscription:
+    get:
+      tags: [Billing]
+      operationId: getBillingSubscription
+      summary: Get current subscription and tier
+      description: Returns the caller's effective tier and subscription status without exposing Stripe secrets (requirements 24.23.2 to 24.23.4).
+      security:
+        - accountSession: []
+      responses:
+        '200':
+          description: Current billing state; free accounts have a null subscription.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingSubscription'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /webhooks/stripe:
+    post:
+      tags: [Billing]
+      operationId: receiveStripeWebhook
+      summary: Receive Stripe subscription events
+      description: Verifies the Stripe signature against the raw request body, processes supported subscription events idempotently, and never trusts browser redirects for entitlements (requirements 24.23.2, 24.23.4, 24.23.7).
+      security: []
+      parameters:
+        - name: Stripe-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '204':
+          description: Event accepted or already processed.
+        '400':
+          description: Invalid signature or malformed event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+components:
+  securitySchemes:
+    accountSession:
+      type: apiKey
+      in: cookie
+      name: waytogether_session
+      description: Account session. HttpOnly, Secure, SameSite=Lax, Path=/v1. Expires after the session length still open in requirements 25.
+    mapAccess:
+      type: apiKey
+      in: cookie
+      name: waytogether_map_access
+      description: Guest map access token. HttpOnly, Secure, SameSite=Lax, Path=/v1. The token is bound on the server to one map and one membership. A request for another map returns 403.
+  parameters:
+    WayTogetherClient:
+      name: X-WayTogether-Client
+      in: header
+      required: true
+      description: CSRF guard. Required on every POST, PUT, PATCH, and DELETE request from every client. The web, iOS, and Android clients each send their own value, and the same CSRF rule applies to all three.
+      schema:
+        type: string
+        enum: [web, ios, android]
+    MapId:
+      name: mapId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RoleId:
+      name: roleId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    MemberUserId:
+      name: userId
+      in: path
+      required: true
+      description: The user ID of the member.
+      schema:
+        type: string
+        format: uuid
+    InvitationId:
+      name: invitationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    InvitationToken:
+      name: token
+      in: path
+      required: true
+      description: The invite token from the link.
+      schema:
+        type: string
+        minLength: 16
+    JoinRequestId:
+      name: joinRequestId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AccessRequestId:
+      name: accessRequestId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    OfferId:
+      name: offerId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    StopId:
+      name: stopId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PlaceId:
+      name: placeId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RouteOptionId:
+      name: routeOptionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PollId:
+      name: pollId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    MessageId:
+      name: messageId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CommentId:
+      name: commentId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ProposalId:
+      name: proposalId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    UploadId:
+      name: uploadId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    TrashItemId:
+      name: trashItemId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CheckoutSessionId:
+      name: sessionId
+      in: path
+      required: true
+      description: Stripe Checkout Session ID that the caller started (requirements 24.23.15).
+      schema:
+        type: string
+        maxLength: 255
+        pattern: '^cs_(test|live)_[A-Za-z0-9]+$'
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor from the previous page nextCursor. Omit for the first page.
+      schema:
+        type: string
+        maxLength: 512
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Page size.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+  responses:
+    Unauthorized:
+      description: No valid session or map access token, or the credentials are wrong (code UNAUTHENTICATED or INVALID_CREDENTIALS).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: The caller role does not allow this action (code FORBIDDEN), or the map access token is for another map. Invitation and grant rules add GUEST_CANNOT_INVITE, GUEST_CANNOT_GRANT_PERMISSION, PERMISSION_GRANT_REQUIRES_MODERATOR, and OWNER_ROLE_NOT_GRANTABLE (24.24).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: The resource does not exist, or the caller cannot see it (code NOT_FOUND). Private maps return this to non-members.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: The request conflicts with current state, for example USERNAME_TAKEN, GUEST_LIMIT_REACHED, ALREADY_PENDING, POLL_CLOSED, OWNERSHIP_TRANSFER_REQUIRED, PARENT_NOT_FOUND, or QUOTA_FULL.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unprocessable:
+      description: The input failed validation (code VALIDATION_FAILED), or a rule rejected it, for example profanity, the monthly username limit (24.1.1, 24.1.2), an unsupported image type, or NOT_RESTORABLE for a trash item type that cannot be restored (24.24.7).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    PayloadTooLarge:
+      description: The request body or file is larger than the limit (code PAYLOAD_TOO_LARGE).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TooManyRequests:
+      description: The rate limit for this caller or IP address was exceeded (code RATE_LIMITED). Requirements 10.3.
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying.
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ProviderUnavailable:
+      description: The map, geocoding, or routing provider is unavailable (code PROVIDER_UNAVAILABLE).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    AllowanceExhausted:
+      description: The caller has used up this month's WayTogether model allowance, and the plan has no allowance left or none is set (requirements 9.17, docs/plans.md). Free accounts get this error until a BYOK key endpoint exists (9.19). Error code AGENT_ALLOWANCE_EXHAUSTED.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: AGENT_ALLOWANCE_EXHAUSTED
+              message: This month's agent allowance is used up.
+    AgentLimited:
+      description: >-
+        A limit stopped the run. RATE_LIMITED is the per-caller rate limit for the LLM endpoint group (requirements 10.2, 10.3). AGENT_RUN_LIMIT means the caller reached the daily run count of the plan (9.16). Both send Retry-After. BUDGET_EXCEEDED means the run hit a cap on tool calls, web searches, completion tokens, or runtime (9.8). The run returns no partial result and sends no Retry-After.
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying. Sent with RATE_LIMITED and AGENT_RUN_LIMIT, and not with BUDGET_EXCEEDED.
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: AGENT_RUN_LIMIT
+              message: You have reached today's agent run limit.
+    AgentUnavailable:
+      description: The agent model or its provider failed. MODEL_UNAVAILABLE means the configured model cannot serve the request. PROVIDER_UNAVAILABLE means the model provider or its web search failed, timed out, or rate-limited the request (requirements 9.10). Both are safe to retry after a delay.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: PROVIDER_UNAVAILABLE
+              message: The agent provider did not respond. Try again later.
+  schemas:
+    Error:
+      $ref: './schemas/error.json'
+    NextCursor:
+      type: [string, 'null']
+      description: Pass as cursor to fetch the next page. Null when there are no more pages.
+    BillingSession:
+      type: object
+      required: [url, expiresAt]
+      additionalProperties: false
+      properties:
+        url:
+          type: string
+          format: uri
+        expiresAt:
+          type: [string, 'null']
+          format: date-time
+          description: Checkout expiry time. Stripe customer portal sessions do not expose an expiry time and return null.
+    BillingSubscription:
+      type: object
+      required: [planTier, status, currentPeriodEnd, cancelAtPeriodEnd]
+      additionalProperties: false
+      properties:
+        planTier:
+          type: string
+          enum: [free, paid]
+        status:
+          type: [string, 'null']
+          enum: [incomplete, incomplete_expired, trialing, active, past_due, canceled, unpaid, paused, null]
+        currentPeriodEnd:
+          type: [string, 'null']
+          format: date-time
+        cancelAtPeriodEnd:
+          type: boolean
+    BillingEmbeddedCheckoutSession:
+      type: object
+      required: [sessionId, clientSecret, publishableKey, expiresAt]
+      additionalProperties: false
+      properties:
+        sessionId:
+          type: string
+          maxLength: 255
+          pattern: '^cs_(test|live)_[A-Za-z0-9]+$'
+          description: Stripe Checkout Session ID. The return page passes it to getBillingCheckoutSession.
+        clientSecret:
+          type: string
+          minLength: 1
+          description: Client secret for Stripe.js createEmbeddedCheckoutPage. Browser-safe, expires with the session, and is never stored by the backend (requirements 24.23.16).
+        publishableKey:
+          type: string
+          pattern: '^pk_(test|live)_[A-Za-z0-9]+$'
+          description: Stripe publishable key that matches the backend Stripe mode. Browser-safe; returned only by this response (requirements 24.23.12).
+        expiresAt:
+          type: string
+          format: date-time
+          description: Time after which Stripe expires the embedded session.
+    BillingCheckoutSessionStatus:
+      type: object
+      required: [sessionId, status, paymentStatus, planTier]
+      additionalProperties: false
+      properties:
+        sessionId:
+          type: string
+          maxLength: 255
+          pattern: '^cs_(test|live)_[A-Za-z0-9]+$'
+        status:
+          type: string
+          enum: [open, complete, expired]
+          description: Stripe Checkout Session status.
+        paymentStatus:
+          type: string
+          enum: [paid, unpaid, no_payment_required]
+          description: Stripe Checkout Session payment status.
+        planTier:
+          type: string
+          enum: [free, paid]
+          description: The caller's effective tier, read from the database at request time. It can still be free after status is complete until the webhook lands (requirements 24.23.15, 24.23.19).
+    SignUpRequest:
+      type: object
+      required: [email, password, username, acceptedTermsVersion]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 8
+          maxLength: 256
+          description: Account password. The minimum length is an assumption (see docs/pages.md open items).
+        username:
+          type: string
+          pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{2,31}$'
+          description: Unique, case-insensitive (24.1.2).
+        displayName:
+          type: [string, 'null']
+          maxLength: 60
+        acceptedTermsVersion:
+          type: string
+          minLength: 1
+          maxLength: 32
+    SignInRequest:
+      type: object
+      required: [email, password]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 1
+          maxLength: 256
+    UpdateMeRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        displayName:
+          type: [string, 'null']
+          maxLength: 60
+        profileIcon:
+          type: [string, 'null']
+          maxLength: 64
+        profileVisibility:
+          type: string
+          enum: [public, private]
+    UpdateUsernameRequest:
+      type: object
+      required: [username]
+      additionalProperties: false
+      properties:
+        username:
+          type: string
+          pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{2,31}$'
+    AcceptTermsRequest:
+      type: object
+      required: [version]
+      additionalProperties: false
+      properties:
+        version:
+          type: string
+          minLength: 1
+          maxLength: 32
+    TermsAcceptance:
+      type: object
+      required: [version, acceptedAt]
+      additionalProperties: false
+      properties:
+        version:
+          type: string
+        acceptedAt:
+          type: string
+          format: date-time
+    DataExport:
+      type: object
+      description: The caller data as JSON. Covers account fields, preferences, memberships, own proposals, polls, votes, chat messages, comments, reviews, and ownership offers.
+      required: [generatedAt, user]
+      properties:
+        generatedAt:
+          type: string
+          format: date-time
+        user:
+          $ref: './schemas/me.json'
+      additionalProperties: true
+    CreateMapRequest:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        visibility:
+          type: string
+          enum: [private, public]
+          default: private
+        defaultTheme:
+          type: string
+          enum: [notebook, professional]
+          default: notebook
+    UpdateMapRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: Requires canModerate (24.17.6). Fields left out are unchanged.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        visibility:
+          type: string
+          enum: [private, public]
+        defaultTheme:
+          type: string
+          enum: [notebook, professional]
+        chatWindowDays:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 3650
+        chatMessageCount:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 100000
+    MapRoleInput:
+      type: object
+      required: [name, permissions]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        permissions:
+          $ref: './schemas/permissions.json'
+    MapRoleUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        permissions:
+          $ref: './schemas/permissions.json'
+    ChangeMemberRoleRequest:
+      type: object
+      required: [roleId]
+      additionalProperties: false
+      properties:
+        roleId:
+          type: string
+          format: uuid
+    SetGuestPasswordRequest:
+      type: object
+      required: [password]
+      additionalProperties: false
+      properties:
+        password:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 16
+          description: 1 to 16 characters, hashed with scrypt (24.3.2). Null clears the password.
+    GuestSessionRequest:
+      type: object
+      required: [guestName, password]
+      additionalProperties: false
+      properties:
+        guestName:
+          type: string
+          minLength: 1
+          maxLength: 20
+          pattern: '^Guest [1-9][0-9]*$'
+        password:
+          type: string
+          minLength: 1
+          maxLength: 16
+    GuestSession:
+      type: object
+      required: [mapId, guestName]
+      additionalProperties: false
+      properties:
+        mapId:
+          type: string
+          format: uuid
+        guestName:
+          type: string
+    GuestJoinResult:
+      type: object
+      required: [status, mapId, guestName, joinRequestId]
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum: [joined, pending_approval, declined, expired]
+        mapId:
+          type: string
+          format: uuid
+        guestName:
+          type: [string, 'null']
+          description: The assigned Guest N. Null while approval is pending.
+        joinRequestId:
+          type: [string, 'null']
+          format: uuid
+    GuestConversionRequest:
+      type: object
+      required: [email, password, username]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 8
+          maxLength: 256
+        username:
+          type: string
+          pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{2,31}$'
+          description: Unique, case-insensitive (24.1.2).
+    CreateInvitationRequest:
+      type: object
+      required: [kind, expiresAt]
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum: [single_use, open, view_only]
+        roleId:
+          type: string
+          format: uuid
+          description: Role for the invitee. Omitted, it is proposer when the caller has canModerate, otherwise viewer (24.24.6).
+        expiresAt:
+          type: string
+          format: date-time
+    CreatedInvitation:
+      allOf:
+        - $ref: './schemas/invitation.json'
+        - type: object
+          required: [token, url]
+          properties:
+            token:
+              type: string
+              description: Shown once. Stored only as a hash.
+            url:
+              type: string
+              format: uri
+              description: Link to the sign-in and preview page with the token.
+    InvitationPreview:
+      type: object
+      required: [mapName, kind, roleName, expiresAt]
+      additionalProperties: false
+      properties:
+        mapName:
+          type: string
+        kind:
+          type: string
+          enum: [single_use, open, view_only]
+        roleName:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+    AcceptInvitationResult:
+      type: object
+      required: [status, mapId, joinRequestId]
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum: [joined, pending_approval]
+        mapId:
+          type: string
+          format: uuid
+        joinRequestId:
+          type: [string, 'null']
+          format: uuid
+    CreateOwnershipOfferRequest:
+      type: object
+      required: [recipientUserId]
+      additionalProperties: false
+      properties:
+        recipientUserId:
+          type: string
+          format: uuid
+    DeclineOwnershipOfferRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        deleteMap:
+          type: boolean
+          default: false
+          description: Moves the map to trash. Allowed only when the recipient is last in line (24.13.7).
+    CreateAccessRequestRequest:
+      type: object
+      required: [requestedRoleId]
+      additionalProperties: false
+      properties:
+        requestedRoleId:
+          type: string
+          format: uuid
+          description: A role returned by GET /maps/{mapId}/requestable-roles (24.22.13).
+    CreateStopRequest:
+      type: object
+      additionalProperties: false
+      description: At least one of placeId or label is required.
+      properties:
+        placeId:
+          type: [string, 'null']
+          format: uuid
+        label:
+          type: [string, 'null']
+          maxLength: 200
+        scheduledAt:
+          type: [string, 'null']
+          format: date-time
+        timezone:
+          type: [string, 'null']
+          maxLength: 64
+        section:
+          type: [string, 'null']
+          maxLength: 120
+    UpdateStopRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        placeId:
+          type: [string, 'null']
+          format: uuid
+        label:
+          type: [string, 'null']
+          maxLength: 200
+        scheduledAt:
+          type: [string, 'null']
+          format: date-time
+        timezone:
+          type: [string, 'null']
+          maxLength: 64
+        section:
+          type: [string, 'null']
+          maxLength: 120
+    CreatePlaceRequest:
+      type: object
+      required: [candidateToken]
+      additionalProperties: false
+      properties:
+        candidateToken:
+          type: string
+          minLength: 1
+    CreateRouteOptionsRequest:
+      type: object
+      required: [fromStopId, toStopId, modes]
+      additionalProperties: false
+      properties:
+        fromStopId:
+          type: string
+          format: uuid
+        toStopId:
+          type: string
+          format: uuid
+        modes:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            enum: [walk, vehicle, bus, train, plane]
+    UpdateRouteOptionRequest:
+      type: object
+      required: [isPreferred]
+      additionalProperties: false
+      properties:
+        isPreferred:
+          type: boolean
+    CreatePollRequest:
+      type: object
+      required: [question, options]
+      additionalProperties: false
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 300
+        closesAt:
+          type: [string, 'null']
+          format: date-time
+        options:
+          type: array
+          minItems: 2
+          maxItems: 20
+          items:
+            type: object
+            required: [label, allowGuests, roleIds]
+            additionalProperties: false
+            properties:
+              label:
+                type: string
+                minLength: 1
+                maxLength: 200
+              allowGuests:
+                type: boolean
+              roleIds:
+                type: array
+                description: Empty means every member can vote for this option (24.17.5).
+                items:
+                  type: string
+                  format: uuid
+    VoteRequest:
+      type: object
+      required: [optionId]
+      additionalProperties: false
+      properties:
+        optionId:
+          type: string
+          format: uuid
+    CreateTiebreakRequest:
+      type: object
+      required: [method]
+      additionalProperties: false
+      properties:
+        method:
+          type: string
+          enum: [coin, dice, random_pick]
+        optionIds:
+          type: array
+          description: Options to choose from. Empty or omitted means the tied options.
+          items:
+            type: string
+            format: uuid
+    TiebreakResult:
+      type: object
+      required: [id, pollId, method, seedCommitment, seedRevealed, resultOptionId, createdAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        pollId:
+          type: string
+          format: uuid
+        method:
+          type: string
+          enum: [coin, dice, random_pick]
+        seedCommitment:
+          type: string
+          description: SHA-256 of seedRevealed, in hex. Published before the draw (18.13.3).
+        seedRevealed:
+          type: string
+          description: The seed used for the draw. Hashing it gives seedCommitment.
+        resultOptionId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+    PostChatMessageRequest:
+      type: object
+      required: [body]
+      additionalProperties: false
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    ChatPage:
+      type: object
+      required: [items, olderCursor, newestCursor]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: './schemas/chat-message.json'
+        olderCursor:
+          type: [string, 'null']
+          description: Pass as before to read older messages. Null when there are none.
+        newestCursor:
+          type: [string, 'null']
+          description: Pass as after on the next poll. Null when the room is empty.
+    CreateCommentRequest:
+      type: object
+      required: [body]
+      additionalProperties: false
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    CreateProposalRequest:
+      type: object
+      required: [updateBase64]
+      additionalProperties: false
+      properties:
+        updateBase64:
+          type: string
+          contentEncoding: base64
+          description: One Yjs update, base64 encoded.
+        targetElementId:
+          type: [string, 'null']
+          maxLength: 128
+    UploadRequest:
+      type: object
+      required: [file]
+      properties:
+        file:
+          type: string
+          format: binary
+          description: JPEG, PNG, or WebP, checked by file signature. Stored without resizing (24.24.8).
+    RestoredTrashItem:
+      type: object
+      required: [itemType, itemRef]
+      additionalProperties: false
+      properties:
+        itemType:
+          type: string
+          enum: [stop, route_option, upload, chat_message, comment]
+        itemRef:
+          type: string
+          minLength: 1
+          description: The ID of the restored stop, route option, upload, chat message, or comment.
+    Me:
+      $ref: './schemas/me.json'
+    Map:
+      $ref: './schemas/map.json'
+    MapRole:
+      $ref: './schemas/map-role.json'
+    Stop:
+      $ref: './schemas/stop.json'
+    RouteOption:
+      $ref: './schemas/route-option.json'
+    Poll:
+      $ref: './schemas/poll.json'
+    Proposal:
+      $ref: './schemas/proposal.json'
+    Member:
+      $ref: './schemas/member.json'
+    Invitation:
+      $ref: './schemas/invitation.json'
+    JoinRequest:
+      $ref: './schemas/join-request.json'
+    OwnershipOffer:
+      $ref: './schemas/ownership-offer.json'
+    AccessRequest:
+      $ref: './schemas/access-request.json'
+    Place:
+      $ref: './schemas/place.json'
+    Promotion:
+      $ref: './schemas/promotion.json'
+    MapStyle:
+      $ref: './schemas/map-style.json'
+    ChatMessage:
+      $ref: './schemas/chat-message.json'
+    Comment:
+      $ref: './schemas/comment.json'
+    Upload:
+      $ref: './schemas/upload.json'
+    TrashItem:
+      $ref: './schemas/trash-item.json'
+    AuditEntry:
+      $ref: './schemas/audit-entry.json'
+    CollabToken:
+      $ref: './schemas/collab-token.json'
+    CurrentTerms:
+      $ref: './schemas/terms.json'
+    Preferences:
+      $ref: './schemas/preferences.json'
+    MapAssistRequest:
+      type: object
+      description: The intent for one agent run on a map (requirements 9.12). The backend fills the map context itself. intent.category is required for suggest_places, and the backend rejects a request without it with VALIDATION_FAILED.
+      required: [intent]
+      additionalProperties: false
+      properties:
+        intent:
+          $ref: './schemas/ai-map-assist-request.json#/properties/intent'
+    MapAssistResponse:
+      type: object
+      description: Suggestions from one run. Nothing here is saved. Each suggestion lists its web sources (requirements 9.4), and verified is false until a provider or geocoder confirmed it (9.6).
+      required: [proposals, promotions, transport, usage]
+      additionalProperties: false
+      properties:
+        proposals:
+          type: array
+          maxItems: 20
+          items:
+            $ref: './schemas/assist-place-proposal.json'
+        promotions:
+          type: array
+          maxItems: 20
+          items:
+            $ref: './schemas/assist-promotion-suggestion.json'
+        transport:
+          type: array
+          maxItems: 20
+          items:
+            $ref: './schemas/assist-transport-suggestion.json'
+        usage:
+          $ref: './schemas/assist-usage.json'
+    DiscoverAssistRequest:
+      type: object
+      description: The interests a signed-in user asks to match against public maps (requirements 9.14, 24.21). Send all four fields. A null or empty value means the user did not give one. note is untrusted text, and the agent treats it as data.
+      required: [interests]
+      additionalProperties: false
+      properties:
+        interests:
+          $ref: './schemas/ai-discover-assist-request.json#/properties/interests'
+    DiscoverAssistResponse:
+      type: object
+      description: Ranked public maps from one run. results is sorted by score, highest first, and holds at most one entry per map.
+      required: [results, usage]
+      additionalProperties: false
+      properties:
+        results:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/DiscoverAssistResult'
+        usage:
+          $ref: './schemas/assist-usage.json'
+    DiscoverAssistResult:
+      type: object
+      required: [map, score, reason]
+      additionalProperties: false
+      properties:
+        map:
+          $ref: './schemas/map.json'
+        score:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Fit to the interests. Higher is a closer match.
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Short plain-text reason from the agent. Clients show it as text.

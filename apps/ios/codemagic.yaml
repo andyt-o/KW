@@ -1,0 +1,43 @@
+# Codemagic fallback for iOS 17 simulator tests, used only if GitHub macOS runners cannot provide an iOS 17 runtime; the repo must be connected in Codemagic by the user.
+workflows:
+  ios-17-tests:
+    name: WayTogether iOS 17 tests
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+      vars:
+        IOS17_DESTINATION: "platform=iOS Simulator,name=iPhone 15,OS=17.5"
+    triggering:
+      events:
+        - push
+        - pull_request
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+      cancel_previous_builds: true
+    scripts:
+      - name: Install XcodeGen
+        script: brew install xcodegen
+      - name: Generate Xcode project
+        script: |
+          cd apps/ios
+          xcodegen generate
+      - name: Check for an iOS 17 runtime
+        script: |
+          if ! xcrun simctl list runtimes | grep -q "iOS 17\."; then
+            echo "No iOS 17 simulator runtime is installed on this Codemagic image." >&2
+            exit 1
+          fi
+      - name: Run unit and UI tests on iOS 17
+        script: |
+          cd apps/ios
+          xcodebuild test \
+            -project WayTogether.xcodeproj \
+            -scheme WayTogether \
+            -destination "$IOS17_DESTINATION" \
+            -resultBundlePath build/ios17.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+    artifacts:
+      - apps/ios/build/*.xcresult

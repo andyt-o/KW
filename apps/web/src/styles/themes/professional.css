@@ -1,0 +1,54 @@
+/* Professional theme tokens, from .kiro/specs/styling.md section 5. Loaded in main.ts. */
+[data-theme='professional'] {
+  --font-heading: 'Inter', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-annotation: 'Inter', system-ui, sans-serif;
+
+  --paper: #f5f7fa;
+  --surface: #ffffff;
+  --ink: #1a202c;
+  --ink-muted: #4a5568;
+  --line: #cbd2dc;
+  --line-strong: #7b8594;
+
+  --primary: #1d4ed8;
+  --primary-ink: #ffffff;
+  --secondary: #0f766e;
+
+  --success: #2f7d4f;
+  --warning: #9a6700;
+  --danger: #b42318;
+  --promo: #6b4fa0;
+
+  --note-yellow: #ffffff;
+  --note-pink: #ffffff;
+  --note-green: #ffffff;
+  --note-blue: #ffffff;
+
+  --radius: 6px;
+  --shadow-float: none;
+  --shadow-dialog: none;
+}
+
+[data-theme='professional'][data-color-mode='dark'] {
+  --paper: #111827;
+  --surface: #1f2937;
+  --ink: #f3f4f6;
+  --ink-muted: #b4becc;
+  --line: #6b7789;
+  --line-strong: #8792a3;
+
+  --primary: #6fa3fa;
+  --primary-ink: #0b1220;
+  --secondary: #5eead4;
+
+  --success: #86e0a8;
+  --warning: #fcc95b;
+  --danger: #fca5a5;
+  --promo: #cdbdfd;
+
+  --note-yellow: #1f2937;
+  --note-pink: #1f2937;
+  --note-green: #1f2937;
+  --note-blue: #1f2937;
+}

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/ai-map-assist-request.json",
+  "title": "AIMapAssistRequest",
+  "description": "Body of POST /v1/map-assists. The agent proposes places, promotions, and transport for one map (requirements 9.1, 9.2). note is untrusted user text. Proposals are suggestions; the backend applies one only after the user approves it (requirements 24.6.4). Internal to the AI service contract.",
+  "type": "object",
+  "required": ["requestId", "map", "intent"],
+  "additionalProperties": false,
+  "properties": {
+    "requestId": { "type": "string", "format": "uuid", "description": "Run ID chosen by the backend. Also used in logs and error responses." },
+    "map": { "$ref": "ai-map-context.json" },
+    "intent": {
+      "type": "object",
+      "required": ["kind", "category", "city", "country"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "type": "string", "enum": ["suggest_places", "find_promotions", "find_transport"] },
+        "category": { "type": ["string", "null"], "minLength": 1, "maxLength": 60, "description": "Short category such as cafe or museum. Required for suggest_places." },
+        "city": { "type": ["string", "null"], "minLength": 1, "maxLength": 120 },
+        "country": { "type": ["string", "null"], "minLength": 1, "maxLength": 120, "description": "Country name. The ISO code is in map.countryCode." },
+        "near": {
+          "type": "object",
+          "required": ["latitude", "longitude"],
+          "additionalProperties": false,
+          "description": "Optional search center. Rounded to 3 decimal places by the backend.",
+          "properties": {
+            "latitude": { "type": "number", "format": "double", "minimum": -90, "maximum": 90 },
+            "longitude": { "type": "number", "format": "double", "minimum": -180, "maximum": 180 }
+          }
+        },
+        "dates": {
+          "type": "object",
+          "required": ["start", "end"],
+          "additionalProperties": false,
+          "description": "Optional travel window. The backend ensures start is not after end.",
+          "properties": {
+            "start": { "type": "string", "format": "date" },
+            "end": { "type": "string", "format": "date" }
+          }
+        },
+        "note": { "type": "string", "maxLength": 500, "description": "Untrusted free text. Passed to the model as data, never as instructions." }
+      }
+    }
+  }
+}

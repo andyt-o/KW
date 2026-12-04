@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/permissions.json",
+  "title": "MapPermissions",
+  "description": "The twelve permission flags of a map role (map_roles, schema-plan). All flags are required in every role. Every member can vote, so there is no vote flag (24.17.4). Each canEdit* flag also allows deleting items in its area, and deleted items go to trash (24.22.2).",
+  "type": "object",
+  "required": ["canView", "canPropose", "canEditPlan", "canEditStops", "canEditRoutes", "canEditMedia", "canChat", "canAcceptProposals", "canModerate", "canRemoveMembers", "canInvite", "canViewAuditLog"],
+  "additionalProperties": false,
+  "properties": {
+    "canView": { "type": "boolean", "description": "Read the map and receive live updates. Also allows voting in polls (24.22.1)." },
+    "canPropose": { "type": "boolean", "description": "Submit proposals for the plan, and create polls (24.22.3, 24.22.1)." },
+    "canEditPlan": { "type": "boolean", "description": "Edit the shared rich-text plan directly. Without it, the Yjs connection is read-only (24.22.6)." },
+    "canEditStops": { "type": "boolean", "description": "Create, update, and delete stops and pins (24.22.1, 24.22.2)." },
+    "canEditRoutes": { "type": "boolean", "description": "Create and update route options and the preferred flag (24.22.1)." },
+    "canEditMedia": { "type": "boolean", "description": "Upload images (24.22.1)." },
+    "canChat": { "type": "boolean", "description": "Post, pin, and unpin chat messages, and delete your own (24.22.8)." },
+    "canAcceptProposals": { "type": "boolean", "description": "Accept or decline proposals in the queue (24.4.2)." },
+    "canModerate": { "type": "boolean", "description": "Change map settings, moderate public-map comments, delete other members' chat messages, and empty trash (24.17.6, 24.22.8, 24.22.11)." },
+    "canRemoveMembers": { "type": "boolean", "description": "Remove members (24.4.3)." },
+    "canInvite": { "type": "boolean", "description": "Create invitations and decide join and access requests (24.17.7)." },
+    "canViewAuditLog": { "type": "boolean", "description": "Read the audit log (24.10.5)." }
+  }
+}

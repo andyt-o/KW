@@ -1,0 +1,162 @@
+# Scans apps/web/src for lucide-svelte imports and writes docs/icons.md listing each icon, its import path, and the files that use it. Also renders the generated-image section from art/generated-images.json.
+import json
+import re
+from pathlib import Path
+
+WEB_ROOT = Path(__file__).resolve().parent.parent
+SRC_ROOT = WEB_ROOT / "src"
+REPO_ROOT = WEB_ROOT.parent.parent
+OUTPUT = REPO_ROOT / "docs" / "icons.md"
+PACKAGE_JSON = WEB_ROOT / "package.json"
+ART_MANIFEST = WEB_ROOT / "art" / "generated-images.json"
+LUCIDE_LICENSE = WEB_ROOT / "node_modules" / "lucide-svelte" / "LICENSE"
+
+IMPORT_PATTERN = re.compile(r"""from\s+['"](lucide-svelte/icons/([a-z0-9-]+))['"]""")
+NAMED_PATTERN = re.compile(r"""import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+['"]lucide-svelte['"]""")
+SOURCE_SUFFIXES = {".svelte", ".ts", ".js"}
+
+
+def pascal_case(slug: str) -> str:
+    return "".join(part.capitalize() for part in slug.split("-"))
+
+
+def read_lucide_version() -> str:
+    text = PACKAGE_JSON.read_text(encoding="utf-8")
+    match = re.search(r'"lucide-svelte"\s*:\s*"([^"]+)"', text)
+    return match.group(1) if match else "unknown"
+
+
+def scan() -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+    by_icon: dict[str, set[str]] = {}
+    named: dict[str, set[str]] = {}
+    for path in sorted(SRC_ROOT.rglob("*")):
+        if path.suffix not in SOURCE_SUFFIXES or not path.is_file():
+            continue
+        relative = path.relative_to(WEB_ROOT).as_posix()
+        text = path.read_text(encoding="utf-8")
+        for match in IMPORT_PATTERN.finditer(text):
+            by_icon.setdefault(match.group(2), set()).add(relative)
+        for match in NAMED_PATTERN.finditer(text):
+            for name in match.group(1).split(","):
+                identifier = name.strip()
+                if identifier:
+                    named.setdefault(identifier, set()).add(relative)
+    return by_icon, named
+
+
+def read_art_manifest() -> list[dict]:
+    if not ART_MANIFEST.exists():
+        return []
+    return json.loads(ART_MANIFEST.read_text(encoding="utf-8"))["entries"]
+
+
+def format_processing(processing: dict) -> list[str]:
+    return [f"  - {key}: {json.dumps(value)}" for key, value in processing.items()]
+
+
+def build_art_section(entries: list[dict]) -> list[str]:
+    lines = [
+        f"## Generated images ({len(entries)})",
+        "",
+        "Rendered from `apps/web/art/generated-images.json`. Edit the manifest, not this section.",
+        "",
+        "- Generated entries use the Codex CLI image tool with the prompt below. Derived entries are resized from the logo mark by `apps/web/scripts/process-art.mjs`.",
+        "- Raw originals are in `apps/web/art/raw/`, which git ignores.",
+        "- Regenerate one entry: `pnpm --filter @waytogether/web art:generate <id>`. Regenerate all generated entries: `pnpm --filter @waytogether/web art:generate all`.",
+        "- Reprocess without calling Codex (derived entries or after editing `processing`): `pnpm --filter @waytogether/web art:process <id|all>`.",
+        "",
+    ]
+    for entry in entries:
+        lines.append(f"### {entry['id']}")
+        lines.append("")
+        lines.append(f"- Kind: {entry['kind']}")
+        lines.append(f"- Purpose: {entry['purpose']}")
+        if entry.get("derivedFrom"):
+            lines.append(f"- Derived from: `{entry['derivedFrom']}`")
+        lines.append(f"- Tool: {entry['tool']}")
+        lines.append(f"- Tool version: {entry['toolVersion']}")
+        if entry.get("model"):
+            lines.append(f"- Model: {entry['model']}")
+        lines.append(f"- Generated at: {entry['generatedAt']}")
+        lines.append(f"- Raw output: `apps/web/{entry['rawOutput']}`")
+        if entry.get("referenceImages"):
+            lines.append("- Reference images:")
+            for ref in entry["referenceImages"]:
+                lines.append(f"  - `apps/web/{ref}`")
+        if entry.get("prompt"):
+            lines.append("- Prompt:")
+            lines.append("")
+            lines.append("  ```text")
+            lines.append(f"  {entry['prompt']}")
+            lines.append("  ```")
+            lines.append("")
+        lines.append("- Processing:")
+        lines.extend(format_processing(entry["processing"]))
+        lines.append("- Outputs:")
+        for output in entry["outputs"]:
+            size = f"{output['bytes']} bytes" if output.get("bytes") is not None else "not yet processed"
+            lines.append(f"  - `apps/web/{output['path']}` ({size})")
+        lines.append(f"- Regenerate: `pnpm --filter @waytogether/web art:{'generate' if entry['kind'] == 'generated' else 'process'} {entry['id']}`")
+        lines.append(f"- License: {entry['license']}")
+        lines.append("")
+    return lines
+
+
+def build_document(by_icon: dict[str, set[str]], named: dict[str, set[str]], art: list[dict]) -> str:
+    version = read_lucide_version()
+    lines = [
+        "# Icons",
+        "",
+        "Generated by `apps/web/scripts/list-icons.py`. Run `python3 apps/web/scripts/list-icons.py` after changing icon imports.",
+        "",
+        "## Source",
+        "",
+        f"- Library: lucide-svelte, declared as {version} in package.json (Svelte components for the Lucide icon set).",
+        "- Import path pattern: `lucide-svelte/icons/<svg-name>`, one default import per icon.",
+        "- Lucide SVG names are the lowercase, hyphenated file names in the Lucide icon set.",
+        "",
+        "## Licence",
+        "",
+        "- Lucide icons are licensed under the ISC licence.",
+        "- The licence text ships with the package at `apps/web/node_modules/lucide-svelte/LICENSE`.",
+        "- ISC requires the copyright notice and permission notice to stay with copies of the icons.",
+        "",
+        f"## Icons by import path ({len(by_icon)})",
+        "",
+    ]
+    for slug in sorted(by_icon):
+        lines.append(f"### {slug}")
+        lines.append("")
+        lines.append(f"- SVG name: `{slug}`")
+        lines.append(f"- Component: `{pascal_case(slug)}`")
+        lines.append(f"- Import path: `lucide-svelte/icons/{slug}`")
+        lines.append("- Used in:")
+        for file in sorted(by_icon[slug]):
+            lines.append(f"  - `{file}`")
+        lines.append("")
+    if named:
+        lines.append(f"## Named imports from the package root ({len(named)})")
+        lines.append("")
+        for identifier in sorted(named):
+            lines.append(f"### {identifier}")
+            lines.append("")
+            lines.append("- Import path: `lucide-svelte`")
+            lines.append("- Used in:")
+            for file in sorted(named[identifier]):
+                lines.append(f"  - `{file}`")
+            lines.append("")
+    if art:
+        lines.extend(build_art_section(art))
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def main() -> None:
+    by_icon, named = scan()
+    art = read_art_manifest()
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    OUTPUT.write_text(build_document(by_icon, named, art), encoding="utf-8")
+    print(f"wrote {OUTPUT.relative_to(REPO_ROOT)}: {len(by_icon)} icon paths, {len(named)} named imports, {len(art)} generated image entries")
+
+
+if __name__ == "__main__":
+    main()

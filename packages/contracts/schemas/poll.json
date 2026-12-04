@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/poll.json",
+  "title": "Poll",
+  "description": "A poll with tallies (requirements 18.2). Counts only: voter identities are never listed. Every member can vote (24.17.4). An option with empty roleIds is open to every member (24.17.5). guestAllowed follows 24.4.7.",
+  "type": "object",
+  "required": ["id", "mapId", "question", "closesAt", "isClosed", "createdAt", "options", "myOptionId", "latestTiebreak"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "mapId": { "type": "string", "format": "uuid" },
+    "question": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "closesAt": { "type": ["string", "null"], "format": "date-time" },
+    "isClosed": { "type": "boolean" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "allowGuests", "roleIds", "voteCount"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "label": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "allowGuests": { "type": "boolean" },
+          "roleIds": { "type": "array", "items": { "type": "string", "format": "uuid" } },
+          "voteCount": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "myOptionId": { "type": ["string", "null"], "format": "uuid", "description": "The caller's vote, or null." },
+    "latestTiebreak": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["id", "method", "resultOptionId", "createdAt"],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "type": "string", "format": "uuid" },
+            "method": { "type": "string", "enum": ["coin", "dice", "random_pick"] },
+            "resultOptionId": { "type": "string", "format": "uuid" },
+            "createdAt": { "type": "string", "format": "date-time" }
+          }
+        }
+      ]
+    }
+  }
+}

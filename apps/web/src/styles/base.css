@@ -1,0 +1,220 @@
+/* Base element and layout styles shared by both themes. Imported once by main.ts. */
+:root {
+  --space-1: calc(4px * var(--density-scale, 1));
+  --space-2: calc(8px * var(--density-scale, 1));
+  --space-3: calc(12px * var(--density-scale, 1));
+  --space-4: calc(16px * var(--density-scale, 1));
+  --space-6: calc(24px * var(--density-scale, 1));
+  --space-8: calc(32px * var(--density-scale, 1));
+  --space-12: calc(48px * var(--density-scale, 1));
+
+  --font-size-body: calc(1rem * var(--text-scale, 1));
+  --font-size-small: calc(0.875rem * var(--text-scale, 1));
+  --font-size-caption: calc(0.8125rem * var(--text-scale, 1));
+  --font-size-lead: calc(1.125rem * var(--text-scale, 1));
+  --font-size-title: calc(2rem * var(--text-scale, 1));
+  --font-size-display: calc(2.5rem * var(--text-scale, 1));
+  --line-height-body: 1.6;
+
+  --radius-pill: 999px;
+  --touch-target: 44px;
+
+  --focus-width: 2px;
+  --focus-offset: 2px;
+
+  font-size: calc(100% * var(--zoom-scale, 1));
+
+  --member-1: #b5482a;
+  --member-2: #1f6f6b;
+  --member-3: #6b4fa0;
+  --member-4: #9a6700;
+  --member-5: #2f7d4f;
+  --member-6: #1d4ed8;
+}
+
+:root[data-font='system'] {
+  --font-heading: system-ui, sans-serif;
+  --font-body: system-ui, sans-serif;
+  --font-annotation: system-ui, sans-serif;
+}
+
+:root[data-focus-ring='thick'] {
+  --focus-width: 4px;
+  --focus-offset: 3px;
+}
+
+:root[data-contrast='high'] {
+  --line: var(--ink-muted);
+  --line-strong: var(--ink-muted);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 0 0 var(--space-4);
+}
+
+h1 {
+  font-size: var(--font-size-title);
+}
+
+h2 {
+  font-size: var(--font-size-lead);
+}
+
+p {
+  margin: 0 0 var(--space-4);
+  max-width: 70ch;
+}
+
+a {
+  color: var(--secondary);
+}
+
+:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--focus-offset);
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-4);
+  top: -100px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+}
+
+.skip-link:focus {
+  top: var(--space-4);
+}
+
+.button {
+  display: inline-block;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--primary-ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-main {
+  flex: 1;
+  padding: var(--space-12) var(--space-6);
+  max-width: 48rem;
+  margin: 0 auto;
+  width: 100%;
+}
+
+@media (max-width: 767px) {
+  .app-main {
+    padding: var(--space-6) var(--space-4);
+  }
+}
+
+.app-footer {
+  padding: var(--space-6);
+  border-top: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-size: var(--font-size-small);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+:root[data-motion='reduce'] *,
+:root[data-motion='reduce'] *::before,
+:root[data-motion='reduce'] *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.button-quiet {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+}
+
+.button-danger {
+  background: var(--danger);
+  color: var(--surface);
+}
+
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--primary-ink);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.link-button-quiet {
+  border-color: var(--line-strong);
+  background: transparent;
+  color: var(--ink);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

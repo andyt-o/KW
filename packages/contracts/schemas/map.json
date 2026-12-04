@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/map.json",
+  "title": "Map",
+  "description": "A map as the caller sees it. role is the caller's role, or null for a non-member reading a public map (24.21.3). Storage values count everything listed in 24.9.1 against storageQuotaBytes. Non-members reading a public map do not receive storageBytesUsed or storageQuotaBytes, so both are omitted (24.22.12).",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "ownerUserId",
+    "visibility",
+    "showcased",
+    "defaultTheme",
+    "chatWindowDays",
+    "chatMessageCount",
+    "role",
+    "lastAccessedAt",
+    "createdAt"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "ownerUserId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "visibility": {
+      "type": "string",
+      "enum": [
+        "private",
+        "public"
+      ],
+      "description": "Private by default (24.21.1)."
+    },
+    "showcased": {
+      "type": "boolean",
+      "description": "Set by WayTogether staff only (24.21.2)."
+    },
+    "defaultTheme": {
+      "type": "string",
+      "enum": [
+        "notebook",
+        "professional"
+      ]
+    },
+    "chatWindowDays": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "Null means no sliding window (24.19.4)."
+    },
+    "chatMessageCount": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "Null means no message count limit (24.19.5)."
+    },
+    "storageBytesUsed": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Omitted for non-members (24.22.12)."
+    },
+    "storageQuotaBytes": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Default 50 MiB, from the owner plan (24.9.1). Omitted for non-members (24.22.12)."
+    },
+    "role": {
+      "oneOf": [
+        {
+          "$ref": "map-role.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "lastAccessedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "Caller's last access, written at most every few minutes (24.20.2)."
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

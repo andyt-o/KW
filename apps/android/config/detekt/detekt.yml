@@ -1,0 +1,24 @@
+# Detekt rules for the Android client; builds on Detekt defaults with Compose-friendly naming.
+build:
+  maxIssues: 0
+
+style:
+  MagicNumber:
+    active: true
+    ignoreNumbers: ['-1', '0', '1', '2']
+    excludes: ['**/test/**', '**/*.kts']
+    ignorePropertyDeclaration: true
+
+naming:
+  FunctionNaming:
+    active: true
+    ignoreAnnotated: ['Composable']
+  TopLevelPropertyNaming:
+    active: true
+    constantPattern: '[A-Z][_A-Z0-9]*'
+
+complexity:
+  TooManyFunctions:
+    active: true
+    thresholdInFiles: 20
+    excludes: ['**/test/**']

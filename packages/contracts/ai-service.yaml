@@ -1,0 +1,203 @@
+# Internal HTTP contract between services/backend (caller) and services/ai (AI service). Not served to clients. Clients never call this service.
+openapi: 3.1.0
+info:
+  title: WayTogether AI service (internal)
+  version: 1.0.0
+  description: >-
+    Internal contract for the Python AI service (services/ai, FastAPI, LangGraph, LangChain, OpenRouter). Only services/backend calls it. It is not part of the public API in openapi.yaml, and web, Android, and iOS clients never reach it (requirements 9.2).
+    The AI service has no database access. The backend reads the data it needs, sends it in the request, and applies any result after the user approves it.
+    Authentication: every operation except GET /health requires X-Service-Token, a shared secret read from AI_SERVICE_SECRET on both sides. The secret is never placed in a body, log, or error.
+    BYOK: X-OpenRouter-Key carries a user's own OpenRouter key for one request only. It is never in a body, is kept in memory only, and is never logged (docs/ai-security.md, docs/plans.md).
+    Results carry their sources (requirements 9.4). Suggested places, promotions, and transport are not facts until verified, and the backend stores them only after the user approves them.
+    Caps are configuration values on the AI service, with these defaults per request: AI_MAX_TOOL_CALLS 8 tool calls, AI_MAX_WEB_SEARCHES 2 web searches (OpenRouter max_results 5, no domain filters), AI_MAX_COMPLETION_TOKENS 4000 completion tokens, AI_RUN_TIMEOUT_SECONDS 60 seconds of runtime. A run that hits any cap stops and returns BUDGET_EXCEEDED. The backend's HTTP timeout to this service must be longer than AI_RUN_TIMEOUT_SECONDS.
+    Breaking changes move to /v2. Additive changes stay in v1.
+servers:
+  - url: http://ai-service.internal:8000
+    description: Placeholder. Reachable only from services/backend on the internal network. Set the real address per environment.
+tags:
+  - name: Health
+    description: Liveness check for the backend and deploy tooling.
+  - name: Assist
+    description: Agent runs the backend starts for a user (requirements 9.1, 9.2).
+paths:
+  /health:
+    get:
+      tags: [Health]
+      operationId: getHealth
+      summary: Liveness check
+      description: Reports that the service is running. Does not check OpenRouter or the database. Carries no secret and no user data.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: The service is running.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                additionalProperties: false
+                properties:
+                  status:
+                    type: string
+                    const: ok
+  /v1/map-assists:
+    post:
+      tags: [Assist]
+      operationId: runMapAssist
+      summary: Propose places, promotions, or transport for a map
+      description: >-
+        Runs the agent for one map and one intent: suggest_places, find_promotions, or find_transport (requirements 9.1, 9.2). The backend fills map from its own data and rounds coordinates to 3 decimal places. Proposals are suggestions. The backend applies one only after the user approves it (requirements 24.4.2, 24.6.4). Uses the BYOK key from X-OpenRouter-Key when present, otherwise the WayTogether key. The run is refused with BUDGET_EXCEEDED when it hits a cap, and with MODEL_UNAVAILABLE or PROVIDER_UNAVAILABLE when OpenRouter fails.
+      security:
+        - serviceToken: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/OpenRouterKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MapAssistRequest'
+      responses:
+        '200':
+          description: The run finished. Lists may be empty when nothing matched.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MapAssistResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/BYOKKeyRejected'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/BudgetExceeded'
+        '503':
+          $ref: '#/components/responses/ModelOrProviderUnavailable'
+  /v1/discover-assists:
+    post:
+      tags: [Assist]
+      operationId: runDiscoverAssist
+      summary: Rank public maps for a user's interests
+      description: >-
+        Ranks the candidate public maps the backend sends for a user's interests (requirements 24.21). The AI service never reads the database and never returns a mapId that was not in candidates. Uses the BYOK key from X-OpenRouter-Key when present, otherwise the WayTogether key.
+      security:
+        - serviceToken: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/OpenRouterKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiscoverAssistRequest'
+      responses:
+        '200':
+          description: The run finished. results is empty when no candidate fits.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscoverAssistResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/BYOKKeyRejected'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/BudgetExceeded'
+        '503':
+          $ref: '#/components/responses/ModelOrProviderUnavailable'
+security:
+  - serviceToken: []
+components:
+  securitySchemes:
+    serviceToken:
+      type: apiKey
+      in: header
+      name: X-Service-Token
+      description: Shared secret between services/backend and services/ai, from AI_SERVICE_SECRET on both sides. Compared in constant time.
+  parameters:
+    RequestId:
+      name: X-Request-Id
+      in: header
+      required: false
+      description: Optional trace ID for logs. The body requestId identifies the run and is authoritative.
+      schema:
+        type: string
+        format: uuid
+    OpenRouterKey:
+      name: X-OpenRouter-Key
+      in: header
+      required: false
+      description: A user's own OpenRouter key (BYOK) for this one request. Present only on BYOK runs. The AI service keeps it in memory, never logs it, and never includes it in prompts, tool arguments, or errors.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 256
+  responses:
+    Unauthorized:
+      description: X-Service-Token is missing or wrong. Error code UNAUTHORIZED.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: UNAUTHORIZED
+              message: The service token is missing or invalid.
+    ValidationFailed:
+      description: The body does not match the schema, or a field is out of range. Error code VALIDATION_FAILED.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: VALIDATION_FAILED
+              message: stops must have at most 50 items.
+    BYOKKeyRejected:
+      description: OpenRouter rejected the BYOK key in X-OpenRouter-Key. The backend tells the user to check their key. Error code BYOK_KEY_REJECTED.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: BYOK_KEY_REJECTED
+              message: The OpenRouter key was rejected.
+    BudgetExceeded:
+      description: A cap was hit (tool calls, web searches, completion tokens, or runtime). The run stops and returns no partial result. Error code BUDGET_EXCEEDED.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: BUDGET_EXCEEDED
+              message: The run reached its tool-call limit.
+    ModelOrProviderUnavailable:
+      description: OpenRouter or the model is unavailable. MODEL_UNAVAILABLE means the chosen model cannot serve the request. PROVIDER_UNAVAILABLE means OpenRouter or a search provider failed, timed out, or rate-limited the request. Both are safe to retry after a delay.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: PROVIDER_UNAVAILABLE
+              message: The model provider did not respond.
+  schemas:
+    Error:
+      $ref: './schemas/error.json'
+    MapAssistRequest:
+      $ref: './schemas/ai-map-assist-request.json'
+    MapAssistResponse:
+      $ref: './schemas/ai-map-assist-response.json'
+    DiscoverAssistRequest:
+      $ref: './schemas/ai-discover-assist-request.json'
+    DiscoverAssistResponse:
+      $ref: './schemas/ai-discover-assist-response.json'

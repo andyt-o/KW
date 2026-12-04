@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/terms.json",
+  "title": "CurrentTerms",
+  "description": "The terms version a user must accept at sign-up and after each change (requirements 11.1, 11.2). Text is published at a stable URL (11.3).",
+  "type": "object",
+  "required": ["version", "url", "publishedAt"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "url": { "type": "string", "format": "uri" },
+    "publishedAt": { "type": "string", "format": "date-time" }
+  }
+}

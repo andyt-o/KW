@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/map-style.json",
+  "title": "MapStyle",
+  "description": "A base map style the backend lists (styling 3.12). styleUrl never contains a provider key.",
+  "type": "object",
+  "required": ["id", "name", "styleUrl"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "styleUrl": { "type": "string", "format": "uri" }
+  }
+}

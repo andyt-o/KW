@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/ai-source.json",
+  "title": "AISource",
+  "description": "A web source behind an AI suggestion, taken from OpenRouter url_citation annotations (requirements 9.4, 8.5). excerpt is untrusted text for display only; the backend never acts on it. Internal to the AI service contract.",
+  "type": "object",
+  "required": ["title", "url", "excerpt"],
+  "additionalProperties": false,
+  "properties": {
+    "title": { "type": "string", "maxLength": 200 },
+    "url": { "type": "string", "format": "uri", "maxLength": 2048 },
+    "excerpt": { "type": "string", "maxLength": 500 }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/invitation.json",
+  "title": "Invitation",
+  "description": "An invite link for one map and one role (24.5). The token itself is returned only once, when the link is created, as part of CreatedInvitation.",
+  "type": "object",
+  "required": ["id", "mapId", "kind", "role", "createdAt", "expiresAt", "revokedAt", "usedCount"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "mapId": { "type": "string", "format": "uuid" },
+    "kind": { "type": "string", "enum": ["single_use", "open", "view_only"], "description": "single_use is one person and one use. view_only needs no approval (24.5.4)." },
+    "role": {
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "name": { "type": "string" }
+      }
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "expiresAt": { "type": "string", "format": "date-time" },
+    "revokedAt": { "type": ["string", "null"], "format": "date-time" },
+    "usedCount": { "type": "integer", "minimum": 0 }
+  }
+}

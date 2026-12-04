@@ -1,0 +1,151 @@
+# ---------------------------------------------------------------
+# WayTogether monorepo .gitignore
+# Covers: Swift/iOS, Kotlin/Android, TypeScript/web, Python,
+# PostgreSQL, Kiro, editors, OS files, and secrets.
+# ---------------------------------------------------------------
+
+# ----- Secrets & local environment -----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.mobileprovision
+secrets/
+*.local.json
+
+# ----- Kiro -----
+# Agents, steering, and skills under .kiro/ are versioned.
+# Local MCP config may hold API keys, so it stays untracked.
+.kiro/settings/mcp.json
+.kiro/**/*.local.*
+
+# ----- Swift / iOS / macOS -----
+.build/
+.swiftpm/
+apps/ios/WayTogether.xcodeproj/
+apps/ios/build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcworkspace/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+Pods/
+Carthage/Build/
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/
+fastlane/test_output/
+
+# ----- Kotlin / Android / Gradle -----
+apps/android/build/
+apps/android/**/build/
+.gradle/
+**/.gradle/
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+captures/
+.externalNativeBuild/
+.cxx/
+*.hprof
+*.jks
+*.keystore
+google-services.json
+
+# ----- TypeScript / Node / web -----
+node_modules/
+dist/
+build/
+coverage/
+.next/
+.nuxt/
+.turbo/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.eslintcache
+playwright-report/
+test-results/
+blob-report/
+
+# ----- Python -----
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.Python
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+.ipynb_checkpoints/
+instance/
+
+# ----- Databases (local data & dumps) -----
+*.sqlite
+*.sqlite3
+*.db
+databases/**/data/
+databases/**/volumes/
+*.dump
+*.backup
+*.sql.gz
+*.sql.bz2
+pgdata/
+
+# ----- Infrastructure & containers -----
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl.bak
+docker-compose.override.yml
+
+# ----- Raw generated art (1 MB originals, kept local) -----
+apps/web/art/raw/
+
+# ----- Logs & temp -----
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.bak
+*.swp
+
+# ----- Editors & IDEs -----
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json.example
+.fleet/
+*.sublime-workspace
+
+# ----- OS files -----
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ----- Project docs (kept local) -----
+docs/
+
+# Local SQLite development data
+.data/

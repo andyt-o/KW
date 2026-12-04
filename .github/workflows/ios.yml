@@ -1,0 +1,157 @@
+# CI for the WayTogether iOS app: SwiftLint, then XcodeGen project generation and XCTest/XCUITest runs on iOS 26 simulators.
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/ios/**"
+      - "packages/contracts/**"
+      - ".github/workflows/ios.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/ios/**"
+      - "packages/contracts/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  XCODEGEN_VERSION: "2.49.0"
+  XCODEGEN_SHA256: "ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53"
+  IOS_DIR: apps/ios
+
+jobs:
+  lint:
+    name: SwiftLint and Core package tests
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run SwiftLint
+        working-directory: apps/ios
+        run: |
+          swiftlint --version
+          swiftlint lint --strict
+      - name: Run Core package tests
+        working-directory: apps/ios
+        run: swift test --filter WayTogetherCoreTests
+
+  test-iphone:
+    name: Tests on iPhone 17 Pro and iPad Pro 13-inch (iOS 26.5)
+    runs-on: macos-26
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 26.6
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          xcodebuild -version
+          xcodebuild -showsdks | grep iphonesimulator
+      - name: Install XcodeGen (pinned and checked)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
+          XCODEGEN_BIN="$(find "$RUNNER_TEMP/xcodegen" -type f -name xcodegen | head -n 1)"
+          test -n "$XCODEGEN_BIN"
+          echo "$(dirname "$XCODEGEN_BIN")" >> "$GITHUB_PATH"
+      - name: Generate Xcode project
+        working-directory: apps/ios
+        run: |
+          xcodegen --version
+          xcodegen generate --use-cache
+      - name: Resolve Swift packages
+        working-directory: apps/ios
+        run: xcodebuild -resolvePackageDependencies -project WayTogether.xcodeproj -scheme WayTogether
+      - name: Test on iPhone 17 Pro
+        working-directory: apps/ios
+        run: |
+          xcodebuild test \
+            -project WayTogether.xcodeproj \
+            -scheme WayTogether \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5' \
+            -resultBundlePath build/iphone.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Test on iPad Pro 13-inch (M5)
+        working-directory: apps/ios
+        run: |
+          xcodebuild test \
+            -project WayTogether.xcodeproj \
+            -scheme WayTogether \
+            -destination 'platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=26.5' \
+            -resultBundlePath build/ipad.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Export screenshots
+        if: always()
+        working-directory: apps/ios
+        run: |
+          for bundle in build/iphone.xcresult build/ipad.xcresult; do
+            if [ -d "$bundle" ]; then
+              xcrun xcresulttool export attachments --path "$bundle" --output-path "${bundle%.xcresult}-screenshots" || true
+            fi
+          done
+      - name: Upload results and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-test-results-26
+          path: |
+            apps/ios/build/*.xcresult
+            apps/ios/build/*-screenshots
+          if-no-files-found: warn
+
+  test-iphone-se:
+    name: Tests on iPhone SE (3rd generation, iOS 26.2)
+    runs-on: macos-15
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 26.2
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.2.app
+          xcodebuild -version
+      - name: Install XcodeGen (pinned and checked)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
+          XCODEGEN_BIN="$(find "$RUNNER_TEMP/xcodegen" -type f -name xcodegen | head -n 1)"
+          test -n "$XCODEGEN_BIN"
+          echo "$(dirname "$XCODEGEN_BIN")" >> "$GITHUB_PATH"
+      - name: Generate Xcode project
+        working-directory: apps/ios
+        run: xcodegen generate --use-cache
+      - name: Test on iPhone SE (3rd generation)
+        working-directory: apps/ios
+        run: |
+          xcodebuild test \
+            -project WayTogether.xcodeproj \
+            -scheme WayTogether \
+            -destination 'platform=iOS Simulator,name=iPhone SE (3rd generation),OS=26.2' \
+            -resultBundlePath build/se.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Export screenshots
+        if: always()
+        working-directory: apps/ios
+        run: |
+          if [ -d build/se.xcresult ]; then
+            xcrun xcresulttool export attachments --path build/se.xcresult --output-path build/se-screenshots || true
+          fi
+      - name: Upload results and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-test-results-se
+          path: |
+            apps/ios/build/*.xcresult
+            apps/ios/build/*-screenshots
+          if-no-files-found: warn

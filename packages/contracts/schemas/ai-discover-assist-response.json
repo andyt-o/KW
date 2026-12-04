@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waytogether.example/schemas/ai-discover-assist-response.json",
+  "title": "AIDiscoverAssistResponse",
+  "description": "Response of POST /v1/discover-assists. Every mapId must appear in the request candidates. The backend drops any other mapId and rejects duplicates. Results are sorted by score, highest first. Internal to the AI service contract.",
+  "type": "object",
+  "required": ["requestId", "results", "usage"],
+  "additionalProperties": false,
+  "properties": {
+    "requestId": { "type": "string", "format": "uuid" },
+    "results": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "required": ["mapId", "score", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "mapId": { "type": "string", "format": "uuid" },
+          "score": { "type": "number", "minimum": 0, "maximum": 1 },
+          "reason": { "type": "string", "minLength": 1, "maxLength": 500 }
+        }
+      }
+    },
+    "usage": { "$ref": "ai-usage.json" }
+  }
+}
