@@ -2,8 +2,8 @@
 import math
 from typing import Literal
 
-from waytogether_ai.mcp_toolkit.http import get_json
-from waytogether_ai.mcp_toolkit.keys import provider_key
+from wayfinder_ai.mcp_toolkit.http import get_json
+from wayfinder_ai.mcp_toolkit.keys import provider_key
 
 # The OSRM demo server answers every profile with car routing, so it is used for vehicles only.
 _OSRM_BASE_URL = "https://router.project-osrm.org/route/v1"

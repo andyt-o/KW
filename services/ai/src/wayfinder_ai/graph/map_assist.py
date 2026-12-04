@@ -20,7 +20,7 @@ from langgraph.graph.message import add_messages
 from pydantic import ValidationError
 
 from ..config import Settings
-from ..errors import ErrorCode, WayTogetherError
+from ..errors import ErrorCode, WayfinderError
 from ..llm import (
     KeySource,
     ModelAccess,
@@ -54,7 +54,7 @@ from .common import (
 from .drafts import ComposeDraft
 from .prompts import AGENT_SYSTEM, COMPOSE_SYSTEM
 
-logger = logging.getLogger("waytogether_ai")
+logger = logging.getLogger("wayfinder_ai")
 
 LOOP_TOOLS = ("geocode_place", "flight_prices")
 MAX_AGENT_TURNS = 2
@@ -266,7 +266,7 @@ def build_graph(ctx: AssistContext) -> Any:
     async def tools(state: MapAssistState) -> dict[str, Any]:
         last = state["messages"][-1]
         if not isinstance(last, AIMessage):
-            raise WayTogetherError(ErrorCode.INTERNAL_ERROR, "The tool loop lost its message.")
+            raise WayfinderError(ErrorCode.INTERNAL_ERROR, "The tool loop lost its message.")
         tool_calls = state["tool_calls"]
         messages: list[BaseMessage] = []
         evidence: list[Evidence] = []
@@ -311,7 +311,7 @@ def build_graph(ctx: AssistContext) -> Any:
     async def verify(state: MapAssistState) -> dict[str, Any]:
         draft = state["draft"]
         if draft is None:
-            raise WayTogetherError(ErrorCode.MODEL_UNAVAILABLE, "The model returned no draft.")
+            raise WayfinderError(ErrorCode.MODEL_UNAVAILABLE, "The model returned no draft.")
         request = state["request"]
         by_id = {item.id: item for item in compose_items(state["evidence"])}
         tool_calls = state["tool_calls"]
@@ -574,12 +574,12 @@ async def run_map_assist(
             timeout=settings.AI_RUN_TIMEOUT_SECONDS,
         )
     except TimeoutError:
-        raise WayTogetherError(
+        raise WayfinderError(
             ErrorCode.BUDGET_EXCEEDED, "The run reached its runtime limit."
         ) from None
     response = final["response"]
     if response is None:
-        raise WayTogetherError(ErrorCode.INTERNAL_ERROR, "The assist run produced no result.")
+        raise WayfinderError(ErrorCode.INTERNAL_ERROR, "The assist run produced no result.")
     logger.info(
         "event=assist.finished kind=map request_id=%s outcome=ok tool_calls=%s web_searches=%s",
         request.requestId,

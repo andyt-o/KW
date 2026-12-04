@@ -8,7 +8,7 @@ from uuid import UUID
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from ..config import Settings
-from ..errors import ErrorCode, WayTogetherError
+from ..errors import ErrorCode, WayfinderError
 from ..llm import ModelAccess, UsageRecord, build_model_access, structured
 from ..schemas import (
     CandidateMap,
@@ -21,7 +21,7 @@ from .common import UNTRUSTED_RULE, ensure_completion_budget, wrap_untrusted
 from .drafts import DISCOVER_MAX_RESULTS, DiscoverDraft
 from .prompts import DISCOVER_SYSTEM
 
-logger = logging.getLogger("waytogether_ai")
+logger = logging.getLogger("wayfinder_ai")
 
 CANDIDATE_TEXT_CHARS = 120
 CANDIDATE_DESCRIPTION_CHARS = 200
@@ -131,7 +131,7 @@ async def run_discover_assist(
             _rank(request, settings, access, deadline), timeout=settings.AI_RUN_TIMEOUT_SECONDS
         )
     except TimeoutError:
-        raise WayTogetherError(
+        raise WayfinderError(
             ErrorCode.BUDGET_EXCEEDED, "The run reached its runtime limit."
         ) from None
     logger.info(

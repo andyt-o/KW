@@ -10,7 +10,7 @@ import httpx
 
 TIMEOUT_SECONDS = 8.0
 MAX_RESPONSE_BYTES = 1_000_000
-USER_AGENT = "WayTogetherAI/0.1"
+USER_AGENT = "WayfinderAI/0.1"
 ALLOWED_HOSTS: frozenset[str] = frozenset(
     {
         "maps.vietmap.vn",

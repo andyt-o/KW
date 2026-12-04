@@ -2,9 +2,9 @@
 import math
 from datetime import date
 
-from waytogether_ai.mcp_toolkit.http import get_json
-from waytogether_ai.mcp_toolkit.keys import known_secrets, provider_key
-from waytogether_ai.mcp_toolkit.sanitize import clean_text, safe_https_url
+from wayfinder_ai.mcp_toolkit.http import get_json
+from wayfinder_ai.mcp_toolkit.keys import known_secrets, provider_key
+from wayfinder_ai.mcp_toolkit.sanitize import clean_text, safe_https_url
 
 API_URL = "https://api.travelpayouts.com/aviasales/v3/prices_for_dates"
 LINK_BASE = "https://www.aviasales.com"

@@ -1,9 +1,9 @@
 # Geocoding chain (Vietmap, Geoapify, Nominatim) and shared place helpers for the geocode tool.
 from collections.abc import Awaitable, Callable
 
-from waytogether_ai.mcp_toolkit.http import ProviderError, get_json
-from waytogether_ai.mcp_toolkit.keys import provider_key
-from waytogether_ai.mcp_toolkit.sanitize import clean_number, clean_text
+from wayfinder_ai.mcp_toolkit.http import ProviderError, get_json
+from wayfinder_ai.mcp_toolkit.keys import provider_key
+from wayfinder_ai.mcp_toolkit.sanitize import clean_number, clean_text
 
 MAX_RESULTS = 3
 NAME_LIMIT = 200

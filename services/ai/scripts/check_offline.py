@@ -9,9 +9,9 @@ from typing import Any
 
 import httpx
 
-from waytogether_ai.config import get_settings
-from waytogether_ai.main import app
-from waytogether_ai.mcp_client import ToolHost
+from wayfinder_ai.config import get_settings
+from wayfinder_ai.main import app
+from wayfinder_ai.mcp_client import ToolHost
 
 CLEARED_ENV = (
     "OPENROUTER_API_KEY",

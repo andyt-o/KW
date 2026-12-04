@@ -7,8 +7,8 @@ import time
 from datetime import date, timedelta
 from typing import Any
 
-from waytogether_ai.config import Settings, get_settings
-from waytogether_ai.mcp_client import ToolHost
+from wayfinder_ai.config import Settings, get_settings
+from wayfinder_ai.mcp_client import ToolHost
 
 PAYLOAD_PREVIEW_CHARS = 400
 URL_QUERY = re.compile(r"\?[^\s\"'<>,}\]]*")
@@ -153,7 +153,7 @@ async def run_call(host: ToolHost, call: ToolCall, settings: Settings) -> bool:
 
 
 async def main() -> int:
-    parser = argparse.ArgumentParser(description="Live smoke test for the WayTogether MCP tools.")
+    parser = argparse.ArgumentParser(description="Live smoke test for the Wayfinder MCP tools.")
     parser.add_argument("--only", metavar="TOOL", help="run calls for one tool only")
     options = parser.parse_args()
 

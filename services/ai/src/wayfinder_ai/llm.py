@@ -15,9 +15,9 @@ from openrouter.errors import OpenRouterError
 from pydantic import BaseModel, SecretStr, ValidationError
 
 from .config import Settings, StructuredMethod
-from .errors import ErrorCode, WayTogetherError
+from .errors import ErrorCode, WayfinderError
 
-logger = logging.getLogger("waytogether_ai")
+logger = logging.getLogger("wayfinder_ai")
 
 MICRO_PER_USD = 1_000_000
 JSON_MODE_ATTEMPTS = 2
@@ -26,7 +26,7 @@ MAX_PROBLEM_CHARS = 300
 
 
 class KeySource(StrEnum):
-    WAYTOGETHER = "waytogether"
+    WAYFINDER = "waytogether"
     BYOK = "byok"
 
 
@@ -50,15 +50,15 @@ def build_model_access(settings: Settings, byok_key: str | None) -> ModelAccess:
         source = KeySource.BYOK
     elif settings.OPENROUTER_API_KEY is not None:
         key = settings.OPENROUTER_API_KEY
-        source = KeySource.WAYTOGETHER
+        source = KeySource.WAYFINDER
     else:
-        raise WayTogetherError(ErrorCode.MODEL_UNAVAILABLE, "The AI model key is not configured.")
+        raise WayfinderError(ErrorCode.MODEL_UNAVAILABLE, "The AI model key is not configured.")
     model = ChatOpenRouter(
         model=settings.OPENROUTER_MODEL,
         openrouter_api_key=key,
         max_tokens=settings.AI_MAX_COMPLETION_TOKENS,
         max_retries=1,
-        app_title="WayTogether AI",
+        app_title="Wayfinder AI",
         reasoning={"effort": settings.OPENROUTER_REASONING_EFFORT},
     )
     return ModelAccess(
@@ -68,35 +68,35 @@ def build_model_access(settings: Settings, byok_key: str | None) -> ModelAccess:
     )
 
 
-def _error_for_status(status: int, key_source: KeySource) -> WayTogetherError:
+def _error_for_status(status: int, key_source: KeySource) -> WayfinderError:
     if status in (401, 402, 403) and key_source is KeySource.BYOK:
-        return WayTogetherError(
+        return WayfinderError(
             ErrorCode.BYOK_KEY_REJECTED, "The OpenRouter key was rejected or has no credit."
         )
     if status in (400, 401, 402, 403, 404, 422):
-        return WayTogetherError(
+        return WayfinderError(
             ErrorCode.MODEL_UNAVAILABLE, "The configured model cannot serve this request."
         )
-    return WayTogetherError(ErrorCode.PROVIDER_UNAVAILABLE, "The model provider did not respond.")
+    return WayfinderError(ErrorCode.PROVIDER_UNAVAILABLE, "The model provider did not respond.")
 
 
 @contextmanager
 def translate_model_errors(key_source: KeySource) -> Iterator[None]:
     try:
         yield
-    except WayTogetherError:
+    except WayfinderError:
         raise
     except OpenRouterError as exc:
         logger.warning("event=model.error status=%s key_source=%s", exc.status_code, key_source)
         raise _error_for_status(exc.status_code, key_source) from None
     except (httpx.HTTPError, TimeoutError, OSError):
         logger.warning("event=model.error status=transport key_source=%s", key_source)
-        raise WayTogetherError(
+        raise WayfinderError(
             ErrorCode.PROVIDER_UNAVAILABLE, "The model provider did not respond."
         ) from None
     except ValueError:
         logger.warning("event=model.error status=unusable_response key_source=%s", key_source)
-        raise WayTogetherError(
+        raise WayfinderError(
             ErrorCode.MODEL_UNAVAILABLE, "The configured model returned an unusable response."
         ) from None
 
@@ -128,7 +128,7 @@ async def ask(runnable: Any, messages: Sequence[BaseMessage], key_source: KeySou
     with translate_model_errors(key_source):
         message = await runnable.ainvoke(list(messages))
     if not isinstance(message, AIMessage):
-        raise WayTogetherError(
+        raise WayfinderError(
             ErrorCode.MODEL_UNAVAILABLE, "The configured model returned an unusable response."
         )
     return message
@@ -169,7 +169,7 @@ async def _structured_native[SchemaT: BaseModel](
         logger.warning(
             "event=model.error status=unusable_structure key_source=%s", access.key_source
         )
-        raise WayTogetherError(
+        raise WayfinderError(
             ErrorCode.MODEL_UNAVAILABLE, "The configured model returned an unusable response."
         )
     return parsed, usage
@@ -231,6 +231,6 @@ async def _structured_json_mode[SchemaT: BaseModel](
             continue
         return parsed, _sum_usage(records)
     logger.warning("event=model.error status=unusable_structure key_source=%s", access.key_source)
-    raise WayTogetherError(
+    raise WayfinderError(
         ErrorCode.MODEL_UNAVAILABLE, "The configured model returned an unusable response."
     )

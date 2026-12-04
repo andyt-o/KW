@@ -1445,7 +1445,7 @@ wheels = [
 ]
 
 [[package]]
-name = "waytogether-ai"
+name = "wayfinder-ai"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

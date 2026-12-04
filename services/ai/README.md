@@ -1,14 +1,14 @@
-# WayTogether AI service
+# Wayfinder AI service
 
-The Python AI service is in active production development as the internal agentic workflow service for WayTogether. It uses LangChain and LangGraph and is called only by `services/backend/` over internal HTTP. Clients never call it directly. The backend supplies the data the service needs; this service has no database access of its own.
+The Python AI service is in active production development as the internal agentic workflow service for Wayfinder. It uses LangChain and LangGraph and is called only by `services/backend/` over internal HTTP. Clients never call it directly. The backend supplies the data the service needs; this service has no database access of its own.
 
 ## Runtime
 
 - Python 3.12 or newer.
-- FastAPI application entry point: `src/waytogether_ai/main.py`.
+- FastAPI application entry point: `src/wayfinder_ai/main.py`.
 - Dependencies and version ranges: `pyproject.toml`.
 - The service's agent workflow uses LangGraph and LangChain with the OpenRouter integration.
-- `OPENROUTER_API_KEY` is read from the service environment for WayTogether-key runs. User BYOK keys are passed by the backend for a single run and kept in memory only.
+- `OPENROUTER_API_KEY` is read from the service environment for Wayfinder-key runs. User BYOK keys are passed by the backend for a single run and kept in memory only.
 - Keep secrets out of source, prompts, graph state, tool arguments, tool output, logs, and errors.
 
 ## Service boundaries
@@ -22,7 +22,7 @@ The Python AI service is in active production development as the internal agenti
 ## Model and configuration
 
 - `OPENROUTER_MODEL` defaults to `nvidia/nemotron-3.5-super-vl:free`, chosen by live tests: a compose-style JSON call took 8.6 s, and the full map assist about 10 to 16 s. `recursive/flint-v1.1:free` (58 to 125 s) and `baidu/ernie-5.5-flash-preview:free` (100 to 120 s) exceeded the 60 s run cap. Flint supports tool calling and `json_object`, but not strict `json_schema`.
-- `OPENROUTER_STRUCTURED_METHOD` selects how structured output is requested (`src/waytogether_ai/llm.py`):
+- `OPENROUTER_STRUCTURED_METHOD` selects how structured output is requested (`src/wayfinder_ai/llm.py`):
   - `json_mode` (default): sends `response_format: {"type": "json_object"}`, adds the Pydantic JSON Schema as a system message, and validates the reply with Pydantic. One retry after a validation failure, with the error summary only, and only when at least 20 seconds remain before the run deadline; then `MODEL_UNAVAILABLE`.
   - `json_schema`: LangChain `with_structured_output` with `json_schema`, no strict flag. Flint rejects it with 400 or empty content.
   - `function_calling`: forced tool call. Works on Flint but took about 53 s with about 1100 reasoning tokens in testing, so avoid it there.
@@ -31,7 +31,7 @@ The Python AI service is in active production development as the internal agenti
 
 ## Map-assist call path
 
-- `/v1/map-assists` gathers evidence in code: provider lookups (`search_places`, `route_estimate`) and, for WayTogether-key runs, `web_search`.
+- `/v1/map-assists` gathers evidence in code: provider lookups (`search_places`, `route_estimate`) and, for Wayfinder-key runs, `web_search`.
 - Compose sees at most 8 evidence items in compact form: name, category, and address for places; title and a short excerpt for web items; mode and endpoints for routes; key fields for flights. Coordinates and URLs stay out of the model input.
 - The compose reply has at most 5 proposals, each with an evidence ID, an optional place name for web items, and a rationale of at most 160 characters. Promotions and transport are evidence IDs only. The service builds place facts, promotion records, and transport summaries from the evidence in code.
 - Per-call completion caps: `AI_COMPOSE_MAX_TOKENS` (default 2000) for compose, `AI_AGENT_MAX_TOKENS` (default 800) for each fallback agent turn. Each must not exceed `AI_MAX_COMPLETION_TOKENS`.
@@ -64,8 +64,8 @@ The Python dependency set and its declared version ranges in `pyproject.toml` ar
 
 The project owner approved these changes for the service implementation:
 
-- `mcp>=1.30.0,<2` and `langchain-mcp-adapters>=0.3.2,<1`, for the MCP tool server (`src/waytogether_ai/mcp_toolkit/`) and its LangChain client.
-- The `hatchling>=1.33.0,<2` build backend, with the wheel package set to `src/waytogether_ai`.
+- `mcp>=1.30.0,<2` and `langchain-mcp-adapters>=0.3.2,<1`, for the MCP tool server (`src/wayfinder_ai/mcp_toolkit/`) and its LangChain client.
+- The `hatchling>=1.33.0,<2` build backend, with the wheel package set to `src/wayfinder_ai`.
 
 Environment variable names and placeholder values are in `.env.example`. Copy it to `.env` and keep the real values out of git.
 

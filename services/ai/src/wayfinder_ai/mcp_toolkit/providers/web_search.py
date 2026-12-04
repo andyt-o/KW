@@ -2,9 +2,9 @@
 import math
 import os
 
-from waytogether_ai.mcp_toolkit.http import post_json
-from waytogether_ai.mcp_toolkit.keys import provider_key
-from waytogether_ai.mcp_toolkit.sanitize import clean_text, safe_https_url
+from wayfinder_ai.mcp_toolkit.http import post_json
+from wayfinder_ai.mcp_toolkit.keys import provider_key
+from wayfinder_ai.mcp_toolkit.sanitize import clean_text, safe_https_url
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 DEFAULT_MODEL = "baidu/ernie-5.5-flash-preview:free"

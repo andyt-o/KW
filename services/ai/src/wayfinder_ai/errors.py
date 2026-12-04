@@ -1,4 +1,4 @@
-# Error codes and the WayTogetherError type that every route and graph node raises for API failures.
+# Error codes and the WayfinderError type that every route and graph node raises for API failures.
 from enum import StrEnum
 
 
@@ -27,7 +27,7 @@ STATUS_BY_CODE: dict[ErrorCode, int] = {
 }
 
 
-class WayTogetherError(Exception):
+class WayfinderError(Exception):
     def __init__(self, code: ErrorCode, message: str) -> None:
         super().__init__(message)
         self.code = code

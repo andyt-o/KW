@@ -15,11 +15,11 @@ from langchain_core.messages import HumanMessage
 from langchain_core.tools import tool
 from pydantic import BaseModel
 
-from waytogether_ai.config import get_settings
-from waytogether_ai.errors import WayTogetherError
-from waytogether_ai.llm import KeySource, build_model_access, structured, usage_record
-from waytogether_ai.main import app
-from waytogether_ai.mcp_client import ToolHost
+from wayfinder_ai.config import get_settings
+from wayfinder_ai.errors import WayfinderError
+from wayfinder_ai.llm import KeySource, build_model_access, structured, usage_record
+from wayfinder_ai.main import app
+from wayfinder_ai.mcp_client import ToolHost
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 BUDGET_EXCEEDED = "BUDGET_EXCEEDED"
@@ -51,7 +51,7 @@ class CityFact(BaseModel):
 
 
 def _describe(exc: Exception) -> str:
-    if isinstance(exc, WayTogetherError):
+    if isinstance(exc, WayfinderError):
         return f"code={exc.code.value}"
     if isinstance(exc, StepFailed):
         return str(exc)
@@ -300,7 +300,7 @@ async def main(argv: list[str] | None = None) -> None:
     if settings.OPENROUTER_API_KEY is None:
         raise SystemExit("OPENROUTER_API_KEY is not set in the root or service .env")
     print(
-        f"model={settings.OPENROUTER_MODEL} key_source={KeySource.WAYTOGETHER.value} "
+        f"model={settings.OPENROUTER_MODEL} key_source={KeySource.WAYFINDER.value} "
         f"structured_method={settings.OPENROUTER_STRUCTURED_METHOD} "
         f"reasoning_effort={settings.OPENROUTER_REASONING_EFFORT} "
         f"mode={'quick' if args.quick else 'full'}"

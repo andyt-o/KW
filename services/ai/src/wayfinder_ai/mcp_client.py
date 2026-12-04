@@ -8,7 +8,7 @@ from langchain_mcp_adapters.tools import load_mcp_tools
 
 from .config import Settings
 
-SERVER_NAME = "waytogether"
+SERVER_NAME = "wayfinder"
 PROVIDER_ENV_FIELDS = (
     "VIETMAP_API_KEY",
     "GEOAPIFY_API_KEY",
@@ -41,7 +41,7 @@ class ToolHost:
                 SERVER_NAME: {
                     "transport": "stdio",
                     "command": sys.executable,
-                    "args": ["-m", "waytogether_ai.mcp_toolkit"],
+                    "args": ["-m", "wayfinder_ai.mcp_toolkit"],
                     "env": provider_env(self._settings),
                 }
             }

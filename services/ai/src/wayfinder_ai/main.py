@@ -1,4 +1,4 @@
-# FastAPI app for the internal WayTogether AI service; only services/backend/ calls it.
+# FastAPI app for the internal Wayfinder AI service; only services/backend/ calls it.
 import hmac
 import logging
 from collections.abc import AsyncIterator
@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .config import Settings, get_settings
-from .errors import ErrorCode, WayTogetherError
+from .errors import ErrorCode, WayfinderError
 from .graph.discover_assist import run_discover_assist
 from .graph.map_assist import run_map_assist
 from .mcp_client import ToolHost
@@ -23,7 +23,7 @@ from .schemas import (
 )
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
-logger = logging.getLogger("waytogether_ai")
+logger = logging.getLogger("wayfinder_ai")
 
 STATUS_CODES: dict[int, ErrorCode] = {
     404: ErrorCode.NOT_FOUND,
@@ -50,7 +50,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(
-    title="WayTogether AI",
+    title="Wayfinder AI",
     version="0.1.0",
     lifespan=lifespan,
     docs_url=None,
@@ -59,8 +59,8 @@ app = FastAPI(
 )
 
 
-@app.exception_handler(WayTogetherError)
-async def handle_service_error(_: Request, exc: WayTogetherError) -> JSONResponse:
+@app.exception_handler(WayfinderError)
+async def handle_service_error(_: Request, exc: WayfinderError) -> JSONResponse:
     logger.warning("event=request.failed code=%s", exc.code.value)
     return JSONResponse(status_code=exc.status_code, content=error_body(exc.code, exc.message))
 
@@ -98,9 +98,9 @@ def require_service_token(
     settings: Settings = request.app.state.settings
     expected = settings.AI_SERVICE_SECRET
     if expected is None or service_token is None:
-        raise WayTogetherError(ErrorCode.UNAUTHORIZED, "The service token is missing or invalid.")
+        raise WayfinderError(ErrorCode.UNAUTHORIZED, "The service token is missing or invalid.")
     if not hmac.compare_digest(service_token.encode(), expected.get_secret_value().encode()):
-        raise WayTogetherError(ErrorCode.UNAUTHORIZED, "The service token is missing or invalid.")
+        raise WayfinderError(ErrorCode.UNAUTHORIZED, "The service token is missing or invalid.")
 
 
 OpenRouterKey = Annotated[

@@ -4,7 +4,7 @@ import math
 import re
 from urllib.parse import urlsplit
 
-from waytogether_ai.mcp_toolkit.keys import known_secrets
+from wayfinder_ai.mcp_toolkit.keys import known_secrets
 
 REDACTED = "[removed]"
 MAX_URL_LENGTH = 2048

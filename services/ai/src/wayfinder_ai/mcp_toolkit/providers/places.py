@@ -1,7 +1,7 @@
 # Place search (Foursquare first, Geoapify fallback) for the places tool in mcp_toolkit.
-from waytogether_ai.mcp_toolkit.http import get_json
-from waytogether_ai.mcp_toolkit.keys import provider_key
-from waytogether_ai.mcp_toolkit.providers.geocoding import (
+from wayfinder_ai.mcp_toolkit.http import get_json
+from wayfinder_ai.mcp_toolkit.keys import provider_key
+from wayfinder_ai.mcp_toolkit.providers.geocoding import (
     collect_places,
     list_field,
     make_place,

@@ -38,7 +38,7 @@ jobs:
         working-directory: services/ai
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.12"
           enable-cache: true
@@ -70,7 +70,7 @@ jobs:
             exit 1
           fi
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.12"
           enable-cache: true
@@ -107,13 +107,13 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.12"
           enable-cache: true
           cache-dependency-glob: services/ai/uv.lock
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @waytogether/backend build
+      - run: pnpm --filter @wayfinder/backend build
       - run: uv sync --locked
         working-directory: services/ai
       - name: Generate per-run secrets
@@ -124,13 +124,13 @@ jobs:
           echo "::add-mask::$app_secret"
           echo "AI_SERVICE_SECRET=$ai_secret" >> "$GITHUB_ENV"
           echo "APP_SECRET=$app_secret" >> "$GITHUB_ENV"
-          echo "SQLITE_PATH=$RUNNER_TEMP/waytogether-e2e.sqlite" >> "$GITHUB_ENV"
+          echo "SQLITE_PATH=$RUNNER_TEMP/wayfinder-e2e.sqlite" >> "$GITHUB_ENV"
           echo "LOG_DIR=$RUNNER_TEMP/ai-e2e-logs" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/ai-e2e-logs"
       - name: Start the AI service
         working-directory: services/ai
         run: |
-          nohup uv run uvicorn waytogether_ai.main:app --host 127.0.0.1 --port 8000 > "$LOG_DIR/ai.log" 2>&1 &
+          nohup uv run uvicorn wayfinder_ai.main:app --host 127.0.0.1 --port 8000 > "$LOG_DIR/ai.log" 2>&1 &
           for _ in $(seq 1 60); do
             curl -sf http://127.0.0.1:8000/health && exit 0
             sleep 1
@@ -146,7 +146,7 @@ jobs:
           AI_SERVICE_URL: http://127.0.0.1:8000
           AI_SERVICE_TIMEOUT_MS: "150000"
           WEB_ORIGIN: http://localhost:5173
-          NOMINATIM_USER_AGENT: WayTogether-CI/0.1 (github.com/${{ github.repository }})
+          NOMINATIM_USER_AGENT: Wayfinder-CI/0.1 (github.com/${{ github.repository }})
         run: |
           nohup node dist/main.js > "$LOG_DIR/backend.log" 2>&1 &
           for _ in $(seq 1 60); do
@@ -159,11 +159,11 @@ jobs:
         env:
           BACKEND_URL: http://127.0.0.1:3000
           AI_LIVE_SEED_SQLITE: ${{ env.SQLITE_PATH }}
-        run: pnpm --filter @waytogether/backend ai:live-check
+        run: pnpm --filter @wayfinder/backend ai:live-check
       - name: Stop services
         if: always()
         run: |
-          pkill -f "uvicorn waytogether_ai.main:app" || true
+          pkill -f "uvicorn wayfinder_ai.main:app" || true
           pkill -f "node dist/main.js" || true
       - uses: actions/upload-artifact@v4
         if: always()

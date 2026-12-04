@@ -6,7 +6,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from ..config import Settings
-from ..errors import ErrorCode, WayTogetherError
+from ..errors import ErrorCode, WayfinderError
 from ..llm import UsageRecord
 
 UNTRUSTED_RULE = (
@@ -33,20 +33,20 @@ class Evidence(BaseModel):
 def charge_tool_calls(current: int, amount: int, settings: Settings) -> int:
     total = current + amount
     if total > settings.AI_MAX_TOOL_CALLS:
-        raise WayTogetherError(ErrorCode.BUDGET_EXCEEDED, "The run reached its tool-call limit.")
+        raise WayfinderError(ErrorCode.BUDGET_EXCEEDED, "The run reached its tool-call limit.")
     return total
 
 
 def charge_web_searches(current: int, amount: int, settings: Settings) -> int:
     total = current + amount
     if total > settings.AI_MAX_WEB_SEARCHES:
-        raise WayTogetherError(ErrorCode.BUDGET_EXCEEDED, "The run reached its web-search limit.")
+        raise WayfinderError(ErrorCode.BUDGET_EXCEEDED, "The run reached its web-search limit.")
     return total
 
 
 def ensure_completion_budget(usage: Sequence[UsageRecord], settings: Settings) -> None:
     if sum(record.completion_tokens for record in usage) > settings.AI_MAX_COMPLETION_TOKENS:
-        raise WayTogetherError(
+        raise WayfinderError(
             ErrorCode.BUDGET_EXCEEDED, "The run reached its completion-token limit."
         )
 

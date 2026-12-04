@@ -1,16 +1,16 @@
-# FastMCP server that exposes the WayTogether provider tools to the backend over stdio.
+# FastMCP server that exposes the Wayfinder provider tools to the backend over stdio.
 from datetime import date
 from typing import Annotated, Literal
 
 from mcp.server.fastmcp import FastMCP
 from pydantic import Field
 
-from waytogether_ai.mcp_toolkit.http import ProviderError
-from waytogether_ai.mcp_toolkit.providers import flights, geocoding, places, routing
-from waytogether_ai.mcp_toolkit.providers import web_search as web_lookup
-from waytogether_ai.mcp_toolkit.sanitize import clean_identifier, clean_number, clean_text
+from wayfinder_ai.mcp_toolkit.http import ProviderError
+from wayfinder_ai.mcp_toolkit.providers import flights, geocoding, places, routing
+from wayfinder_ai.mcp_toolkit.providers import web_search as web_lookup
+from wayfinder_ai.mcp_toolkit.sanitize import clean_identifier, clean_number, clean_text
 
-mcp = FastMCP("waytogether-tools")
+mcp = FastMCP("wayfinder-tools")
 
 _LATITUDE = Field(ge=-90, le=90)
 _LONGITUDE = Field(ge=-180, le=180)
