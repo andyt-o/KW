@@ -28,35 +28,32 @@ sealed interface AccountUiState {
 }
 
 @HiltViewModel
-class AccountViewModel
-    @Inject
-    constructor(
-        private val api: WayfinderApi,
-    ) : ViewModel() {
-        private val mutableState = MutableStateFlow<AccountUiState>(AccountUiState.Idle)
-        val state: StateFlow<AccountUiState> = mutableState.asStateFlow()
+class AccountViewModel @Inject constructor(
+    private val api: WayfinderApi,
+) : ViewModel() {
+    private val mutableState = MutableStateFlow<AccountUiState>(AccountUiState.Idle)
+    val state: StateFlow<AccountUiState> = mutableState.asStateFlow()
 
-        fun signOut() {
-            if (mutableState.value == AccountUiState.Working) return
-            mutableState.value = AccountUiState.Working
-            viewModelScope.launch {
-                mutableState.value =
-                    try {
-                        api.deleteCurrentSession()
-                        AccountUiState.SignedOut
-                    } catch (error: ApiException) {
-                        if (error.status == HTTP_UNAUTHORIZED) {
-                            AccountUiState.SignedOut
-                        } else {
-                            AccountUiState.Failed(AccountError.UNKNOWN)
-                        }
-                    } catch (ignored: IOException) {
-                        AccountUiState.Failed(AccountError.NETWORK)
-                    }
+    fun signOut() {
+        if (mutableState.value == AccountUiState.Working) return
+        mutableState.value = AccountUiState.Working
+        viewModelScope.launch {
+            mutableState.value = try {
+                api.deleteCurrentSession()
+                AccountUiState.SignedOut
+            } catch (error: ApiException) {
+                if (error.status == HTTP_UNAUTHORIZED) {
+                    AccountUiState.SignedOut
+                } else {
+                    AccountUiState.Failed(AccountError.UNKNOWN)
+                }
+            } catch (ignored: IOException) {
+                AccountUiState.Failed(AccountError.NETWORK)
             }
         }
-
-        private companion object {
-            const val HTTP_UNAUTHORIZED = 401
-        }
     }
+
+    private companion object {
+        const val HTTP_UNAUTHORIZED = 401
+    }
+}

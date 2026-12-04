@@ -37,11 +37,10 @@ fun AccountScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .padding(24.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .padding(24.dp),
     ) {
         Text(
             text = stringResource(R.string.account_title),
@@ -59,10 +58,9 @@ fun AccountScreen(
         Button(
             onClick = onSignOut,
             enabled = state != AccountUiState.Working,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 24.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 24.dp),
         ) {
             Text(text = stringResource(R.string.account_sign_out))
         }
