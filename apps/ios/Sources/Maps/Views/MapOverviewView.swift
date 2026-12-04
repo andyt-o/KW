@@ -1,15 +1,15 @@
 // Detail view for one map: shows its name and links to the plan and the map canvas.
 import SwiftUI
 import DesignSystem
-import WayTogetherCore
+import WayfinderCore
 
 struct MapOverviewView: View {
     let mapId: String
-    private let api: any WayTogetherAPI
+    private let api: any WayfinderAPI
     @State private var model: MapsViewModel
     @Environment(\.palette) private var palette
 
-    init(api: any WayTogetherAPI, mapId: String) {
+    init(api: any WayfinderAPI, mapId: String) {
         self.api = api
         self.mapId = mapId
         _model = State(initialValue: MapsViewModel(api: api))

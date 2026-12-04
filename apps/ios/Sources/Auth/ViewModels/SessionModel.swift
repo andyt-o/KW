@@ -1,18 +1,18 @@
 // Holds the signed-in account for the app; restores it from the session cookie at launch and clears it on sign-out.
 import Foundation
 import Observation
-import WayTogetherCore
+import WayfinderCore
 
 @MainActor
 @Observable
 final class SessionModel {
     private(set) var me: Me?
     private(set) var isRestoring = true
-    private(set) var signOutError: WayTogetherError?
+    private(set) var signOutError: WayfinderError?
 
-    private let api: any WayTogetherAPI
+    private let api: any WayfinderAPI
 
-    init(api: any WayTogetherAPI) {
+    init(api: any WayfinderAPI) {
         self.api = api
     }
 
@@ -31,7 +31,7 @@ final class SessionModel {
             try await api.signOut()
             me = nil
             signOutError = nil
-        } catch let error as WayTogetherError {
+        } catch let error as WayfinderError {
             signOutError = error
         } catch {
             signOutError = .invalidResponse

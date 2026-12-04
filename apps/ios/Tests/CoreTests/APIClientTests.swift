@@ -1,6 +1,6 @@
 // XCTest suite for APIClient: request shape, the client header, error envelopes, and date decoding, using a URLProtocol stub.
 import XCTest
-@testable import WayTogetherCore
+@testable import WayfinderCore
 
 final class StubProtocol: URLProtocol {
     nonisolated(unsafe) static var handler: ((URLRequest) throws -> (Int, Data))?
@@ -57,7 +57,7 @@ final class APIClientTests: XCTestCase {
         XCTAssertEqual(me.id, "u1")
         XCTAssertEqual(StubProtocol.lastRequest?.httpMethod, "POST")
         XCTAssertEqual(StubProtocol.lastRequest?.url?.path, "/v1/sessions")
-        XCTAssertEqual(StubProtocol.lastRequest?.value(forHTTPHeaderField: "X-WayTogether-Client"), "ios")
+        XCTAssertEqual(StubProtocol.lastRequest?.value(forHTTPHeaderField: "X-Wayfinder-Client"), "ios")
     }
 
     func testGetDoesNotSendClientHeader() async throws {
@@ -67,7 +67,7 @@ final class APIClientTests: XCTestCase {
 
         _ = try await client.currentUser()
 
-        XCTAssertNil(StubProtocol.lastRequest?.value(forHTTPHeaderField: "X-WayTogether-Client"))
+        XCTAssertNil(StubProtocol.lastRequest?.value(forHTTPHeaderField: "X-Wayfinder-Client"))
         XCTAssertEqual(StubProtocol.lastRequest?.url?.path, "/v1/me")
     }
 
@@ -79,7 +79,7 @@ final class APIClientTests: XCTestCase {
         do {
             _ = try await client.currentUser()
             XCTFail("Expected an error")
-        } catch let error as WayTogetherError {
+        } catch let error as WayfinderError {
             XCTAssertEqual(error, .api(status: 401, code: "UNAUTHENTICATED"))
             XCTAssertEqual(error.messageKey, "error.signed_out")
         } catch {
@@ -93,7 +93,7 @@ final class APIClientTests: XCTestCase {
         do {
             _ = try await client.currentUser()
             XCTFail("Expected an error")
-        } catch let error as WayTogetherError {
+        } catch let error as WayfinderError {
             XCTAssertEqual(error, .api(status: 500, code: "UNKNOWN"))
         } catch {
             XCTFail("Unexpected error type: \(error)")
@@ -132,6 +132,6 @@ final class APIClientTests: XCTestCase {
         try await client.signOut()
 
         XCTAssertEqual(StubProtocol.lastRequest?.httpMethod, "DELETE")
-        XCTAssertEqual(StubProtocol.lastRequest?.value(forHTTPHeaderField: "X-WayTogether-Client"), "ios")
+        XCTAssertEqual(StubProtocol.lastRequest?.value(forHTTPHeaderField: "X-Wayfinder-Client"), "ios")
     }
 }

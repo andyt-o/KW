@@ -1,14 +1,14 @@
 // Map screen for one map: full-bleed MapLibre canvas with a glass marker-count chip, or a message when the style or stops cannot load.
 import SwiftUI
 import DesignSystem
-import WayTogetherCore
+import WayfinderCore
 
 struct MapScreen: View {
     let mapId: String
     @State private var model: MapCanvasViewModel
     @Environment(\.palette) private var palette
 
-    init(api: any WayTogetherAPI, mapId: String) {
+    init(api: any WayfinderAPI, mapId: String) {
         self.mapId = mapId
         _model = State(initialValue: MapCanvasViewModel(api: api))
     }

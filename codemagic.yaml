@@ -1,13 +1,34 @@
-# Codemagic fallback for iOS 17 simulator tests, used only if GitHub macOS runners cannot provide an iOS 17 runtime; the repo must be connected in Codemagic by the user.
+# Codemagic CI for apps/ios: iOS 17.5 simulator tests (Xcode 15.4) and newest-iOS simulator tests on mac_mini_m2, read from the repo root.
+definitions:
+  scripts:
+    - &generate_project
+      name: Install pinned XcodeGen and generate the Xcode project
+      script: |
+        set -euo pipefail
+        TOOLS="$HOME/.wayfinder-tools"
+        mkdir -p "$TOOLS"
+        curl -fsSL -o "$TOOLS/xcodegen.zip" \
+          "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+        echo "${XCODEGEN_SHA256}  $TOOLS/xcodegen.zip" | shasum -a 256 -c -
+        unzip -q -o "$TOOLS/xcodegen.zip" -d "$TOOLS"
+        XCODEGEN_BIN="$(find "$TOOLS" -type f -name xcodegen | head -n 1)"
+        test -n "$XCODEGEN_BIN"
+        chmod +x "$XCODEGEN_BIN"
+        cd apps/ios
+        "$XCODEGEN_BIN" generate
+
 workflows:
   ios-17-tests:
-    name: Wayfinder iOS 17 tests
+    name: Wayfinder iOS 17.5 tests
     instance_type: mac_mini_m2
-    max_build_duration: 60
+    max_build_duration: 45
     environment:
-      xcode: latest
+      xcode: "15.4"
       vars:
-        IOS17_DESTINATION: "platform=iOS Simulator,name=iPhone 15,OS=17.5"
+        XCODEGEN_VERSION: "2.49.0"
+        XCODEGEN_SHA256: "ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53"
+        IOS_RUNTIME_VERSION: "17.5"
+        IOS_DESTINATION: "platform=iOS Simulator,name=iPhone 15,OS=17.5"
     triggering:
       events:
         - push
@@ -18,26 +39,81 @@ workflows:
           source: true
       cancel_previous_builds: true
     scripts:
-      - name: Install XcodeGen
-        script: brew install xcodegen
-      - name: Generate Xcode project
+      - *generate_project
+      - name: Ensure the iOS 17.5 simulator runtime is installed
         script: |
-          cd apps/ios
-          xcodegen generate
-      - name: Check for an iOS 17 runtime
-        script: |
-          if ! xcrun simctl list runtimes | grep -q "iOS 17\."; then
-            echo "No iOS 17 simulator runtime is installed on this Codemagic image." >&2
+          set -euo pipefail
+          if ! xcrun simctl list runtimes | grep -q "iOS ${IOS_RUNTIME_VERSION} "; then
+            xcodebuild -downloadPlatform iOS -buildVersion "$IOS_RUNTIME_VERSION" \
+              || xcodebuild -downloadPlatform iOS -buildVersion "$IOS_RUNTIME_VERSION" -architectureVariant arm64
+          fi
+          if ! xcrun simctl list runtimes | grep -q "iOS ${IOS_RUNTIME_VERSION} "; then
+            echo "iOS ${IOS_RUNTIME_VERSION} simulator runtime is not available after download." >&2
             exit 1
           fi
-      - name: Run unit and UI tests on iOS 17
+      - name: Run unit and UI tests on iOS 17.5
         script: |
+          set -uo pipefail
           cd apps/ios
+          mkdir -p build
+          status=0
           xcodebuild test \
             -project Wayfinder.xcodeproj \
             -scheme Wayfinder \
-            -destination "$IOS17_DESTINATION" \
-            -resultBundlePath build/ios17.xcresult \
-            CODE_SIGNING_ALLOWED=NO
+            -destination "$IOS_DESTINATION" \
+            -resultBundlePath build/ios-17.xcresult \
+            CODE_SIGNING_ALLOWED=NO || status=$?
+          if [ -d build/ios-17.xcresult ]; then
+            (cd build && zip -qr ios-17.xcresult.zip ios-17.xcresult)
+          fi
+          exit $status
     artifacts:
-      - apps/ios/build/*.xcresult
+      - apps/ios/build/*.zip
+
+  ios-latest-tests:
+    name: Wayfinder newest iOS tests
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: latest
+      vars:
+        XCODEGEN_VERSION: "2.49.0"
+        XCODEGEN_SHA256: "ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53"
+    triggering:
+      events:
+        - push
+        - pull_request
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+      cancel_previous_builds: true
+    scripts:
+      - *generate_project
+      - name: Ensure the simulator runtime matches the installed SDK
+        script: |
+          set -euo pipefail
+          SDK_VERSION="$(xcrun --sdk iphonesimulator --show-sdk-version)"
+          if ! xcrun simctl list runtimes | grep -q "iOS ${SDK_VERSION} "; then
+            xcodebuild -downloadPlatform iOS -buildVersion "$SDK_VERSION"
+          fi
+          xcrun simctl list runtimes | grep -q "iOS ${SDK_VERSION} "
+      - name: Run unit and UI tests on the newest iOS
+        script: |
+          set -uo pipefail
+          SDK_VERSION="$(xcrun --sdk iphonesimulator --show-sdk-version)"
+          cd apps/ios
+          mkdir -p build
+          status=0
+          xcodebuild test \
+            -project Wayfinder.xcodeproj \
+            -scheme Wayfinder \
+            -destination "platform=iOS Simulator,name=iPhone 17 Pro,OS=${SDK_VERSION}" \
+            -resultBundlePath build/ios-latest.xcresult \
+            CODE_SIGNING_ALLOWED=NO || status=$?
+          if [ -d build/ios-latest.xcresult ]; then
+            (cd build && zip -qr ios-latest.xcresult.zip ios-latest.xcresult)
+          fi
+          exit $status
+    artifacts:
+      - apps/ios/build/*.zip

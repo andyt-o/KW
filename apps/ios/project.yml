@@ -1,7 +1,7 @@
-# XcodeGen spec that generates WayTogether.xcodeproj in CI (XcodeGen 2.49.0); run `xcodegen generate` in apps/ios.
-name: WayTogether
+# XcodeGen spec that generates Wayfinder.xcodeproj in CI (XcodeGen 2.49.0); run `xcodegen generate` in apps/ios.
+name: Wayfinder
 options:
-  bundleIdPrefix: example.waytogether
+  bundleIdPrefix: example.wayfinder
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
@@ -12,16 +12,16 @@ settings:
     CODE_SIGNING_ALLOWED: "NO"
     CODE_SIGN_IDENTITY: ""
     CODE_SIGNING_REQUIRED: "NO"
-    WAYTOGETHER_API_BASE_URL: https://api.example.com/v1
+    WAYFINDER_API_BASE_URL: https://api.example.com/v1
     DEVELOPMENT_LANGUAGE: en
 packages:
-  WayTogetherKit:
+  WayfinderKit:
     path: .
   MapLibre:
     url: https://github.com/maplibre/maplibre-gl-native-distribution
     exactVersion: 7.1.0
 targets:
-  WayTogether:
+  Wayfinder:
     type: application
     platform: iOS
     deploymentTarget: "17.0"
@@ -32,25 +32,25 @@ targets:
       - path: Sources/Plan
       - path: Sources/Map
     dependencies:
-      - package: WayTogetherKit
-        product: WayTogetherCore
-      - package: WayTogetherKit
+      - package: WayfinderKit
+        product: WayfinderCore
+      - package: WayfinderKit
         product: DesignSystem
       - package: MapLibre
         product: MapLibre
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: example.waytogether.app
+        PRODUCT_BUNDLE_IDENTIFIER: example.wayfinder.app
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: "NO"
         INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
     info:
       path: Sources/App/Info.plist
       properties:
-        CFBundleDisplayName: WayTogether
+        CFBundleDisplayName: Wayfinder
         CFBundleShortVersionString: "0.1.0"
         CFBundleVersion: "1"
-        WayTogetherAPIBaseURL: $(WAYTOGETHER_API_BASE_URL)
+        WayfinderAPIBaseURL: $(WAYFINDER_API_BASE_URL)
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
@@ -63,34 +63,34 @@ targets:
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         ITSAppUsesNonExemptEncryption: false
-  WayTogetherAppTests:
+  WayfinderAppTests:
     type: bundle.unit-test
     platform: iOS
     deploymentTarget: "17.0"
     sources:
       - path: Tests/AppTests
     dependencies:
-      - target: WayTogether
+      - target: Wayfinder
     settings:
       base:
         GENERATE_INFOPLIST_FILE: "YES"
-  WayTogetherUITests:
+  WayfinderUITests:
     type: bundle.ui-testing
     platform: iOS
     deploymentTarget: "17.0"
     sources:
       - path: Tests/UITests
     dependencies:
-      - target: WayTogether
+      - target: Wayfinder
     settings:
       base:
         GENERATE_INFOPLIST_FILE: "YES"
 schemes:
-  WayTogether:
+  Wayfinder:
     build:
       targets:
-        WayTogether: all
+        Wayfinder: all
     test:
       targets:
-        - WayTogetherAppTests
-        - WayTogetherUITests
+        - WayfinderAppTests
+        - WayfinderUITests

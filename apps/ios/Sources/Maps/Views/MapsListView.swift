@@ -1,7 +1,7 @@
 // Sidebar list of the signed-in user's maps with a sign-out button; selecting a row opens MapOverviewView in the detail column.
 import SwiftUI
 import DesignSystem
-import WayTogetherCore
+import WayfinderCore
 
 struct MapsListView: View {
     @State private var model: MapsViewModel
@@ -9,7 +9,7 @@ struct MapsListView: View {
     @Binding private var selection: String?
     @Environment(\.palette) private var palette
 
-    init(api: any WayTogetherAPI, session: SessionModel, selection: Binding<String?>) {
+    init(api: any WayfinderAPI, session: SessionModel, selection: Binding<String?>) {
         _model = State(initialValue: MapsViewModel(api: api))
         self.session = session
         _selection = selection

@@ -1,18 +1,18 @@
 // swift-tools-version:5.10
-// SwiftPM manifest for WayTogetherCore, DesignSystem, and their tests; the Xcode app is generated from project.yml.
+// SwiftPM manifest for WayfinderCore, DesignSystem, and their tests; the Xcode app is generated from project.yml.
 import PackageDescription
 
 let package = Package(
-    name: "WayTogetherKit",
+    name: "WayfinderKit",
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
-        .library(name: "WayTogetherCore", targets: ["WayTogetherCore"]),
+        .library(name: "WayfinderCore", targets: ["WayfinderCore"]),
         .library(name: "DesignSystem", targets: ["DesignSystem"]),
     ],
     dependencies: [],
     targets: [
         .target(
-            name: "WayTogetherCore",
+            name: "WayfinderCore",
             path: "Sources/Core/Networking"
         ),
         .target(
@@ -20,8 +20,8 @@ let package = Package(
             path: "Sources/Core/UI"
         ),
         .testTarget(
-            name: "WayTogetherCoreTests",
-            dependencies: ["WayTogetherCore"],
+            name: "WayfinderCoreTests",
+            dependencies: ["WayfinderCore"],
             path: "Tests/CoreTests"
         ),
     ]

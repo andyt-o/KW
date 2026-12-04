@@ -1,7 +1,7 @@
 // View model for the maps list and the selected map header; loads the first page only.
 import Foundation
 import Observation
-import WayTogetherCore
+import WayfinderCore
 
 @MainActor
 @Observable
@@ -9,9 +9,9 @@ final class MapsViewModel {
     private(set) var maps: Loadable<[MapSummary]> = .idle
     private(set) var selected: Loadable<MapSummary> = .idle
 
-    private let api: any WayTogetherAPI
+    private let api: any WayfinderAPI
 
-    init(api: any WayTogetherAPI) {
+    init(api: any WayfinderAPI) {
         self.api = api
     }
 

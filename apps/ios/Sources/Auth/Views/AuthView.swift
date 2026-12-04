@@ -1,13 +1,13 @@
 // Sign-in and sign-up form shown to signed-out users; every field and button has a label for VoiceOver.
 import SwiftUI
 import DesignSystem
-import WayTogetherCore
+import WayfinderCore
 
 struct AuthView: View {
     @State private var model: AuthViewModel
     @Environment(\.palette) private var palette
 
-    init(api: any WayTogetherAPI, session: SessionModel) {
+    init(api: any WayfinderAPI, session: SessionModel) {
         _model = State(initialValue: AuthViewModel(api: api, session: session))
     }
 

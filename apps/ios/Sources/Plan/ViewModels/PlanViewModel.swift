@@ -1,7 +1,7 @@
 // View model for the read-only plan: loads stops and splits them into dated (in date order) and unscheduled lists.
 import Foundation
 import Observation
-import WayTogetherCore
+import WayfinderCore
 
 struct PlanSections: Equatable, Sendable {
     let scheduled: [Stop]
@@ -21,9 +21,9 @@ struct PlanSections: Equatable, Sendable {
 final class PlanViewModel {
     private(set) var stops: Loadable<PlanSections> = .idle
 
-    private let api: any WayTogetherAPI
+    private let api: any WayfinderAPI
 
-    init(api: any WayTogetherAPI) {
+    init(api: any WayfinderAPI) {
         self.api = api
     }
 

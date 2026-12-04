@@ -5,7 +5,7 @@ public enum Loadable<Value: Sendable>: Sendable {
     case idle
     case loading
     case loaded(Value)
-    case failed(WayTogetherError)
+    case failed(WayfinderError)
 }
 
 extension Loadable: Equatable where Value: Equatable {
@@ -26,7 +26,7 @@ extension Loadable: Equatable where Value: Equatable {
 public func loadState<Value: Sendable>(_ work: @Sendable () async throws -> Value) async -> Loadable<Value> {
     do {
         return .loaded(try await work())
-    } catch let error as WayTogetherError {
+    } catch let error as WayfinderError {
         return .failed(error)
     } catch {
         return .failed(.invalidResponse)

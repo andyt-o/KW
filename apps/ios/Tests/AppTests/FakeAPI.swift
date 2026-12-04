@@ -1,11 +1,11 @@
-// Scripted WayTogetherAPI double used by the app view-model tests.
+// Scripted WayfinderAPI double used by the app view-model tests.
 import Foundation
-import WayTogetherCore
+import WayfinderCore
 
-final class FakeAPI: WayTogetherAPI, @unchecked Sendable {
-    var signInResult: Result<Me, Error> = .failure(WayTogetherError.transport)
-    var signUpResult: Result<Me, Error> = .failure(WayTogetherError.transport)
-    var terms = CurrentTerms(version: "2026-01", url: URL(string: "https://waytogether.example/terms")!, publishedAt: Date(timeIntervalSince1970: 0))
+final class FakeAPI: WayfinderAPI, @unchecked Sendable {
+    var signInResult: Result<Me, Error> = .failure(WayfinderError.transport)
+    var signUpResult: Result<Me, Error> = .failure(WayfinderError.transport)
+    var terms = CurrentTerms(version: "2026-01", url: URL(string: "https://wayfinder.example/terms")!, publishedAt: Date(timeIntervalSince1970: 0))
     var maps: Result<Page<MapSummary>, Error> = .success(Page(items: [], nextCursor: nil))
     var stops: Result<Page<Stop>, Error> = .success(Page(items: [], nextCursor: nil))
     var styles: Result<[MapStyle], Error> = .success([])
@@ -23,7 +23,7 @@ final class FakeAPI: WayTogetherAPI, @unchecked Sendable {
     func signOut() async throws {}
 
     func currentUser() async throws -> Me {
-        throw WayTogetherError.api(status: 401, code: "UNAUTHENTICATED")
+        throw WayfinderError.api(status: 401, code: "UNAUTHENTICATED")
     }
 
     func currentTerms() async throws -> CurrentTerms {
@@ -35,7 +35,7 @@ final class FakeAPI: WayTogetherAPI, @unchecked Sendable {
     }
 
     func map(id: String) async throws -> MapSummary {
-        throw WayTogetherError.api(status: 404, code: "NOT_FOUND")
+        throw WayfinderError.api(status: 404, code: "NOT_FOUND")
     }
 
     func listStops(mapId: String, cursor: String?) async throws -> Page<Stop> {

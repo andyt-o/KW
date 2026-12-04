@@ -1,14 +1,14 @@
 // Read-only plan screen listing dated stops in date order and undated stops under "unscheduled".
 import SwiftUI
 import DesignSystem
-import WayTogetherCore
+import WayfinderCore
 
 struct PlanView: View {
     let mapId: String
     @State private var model: PlanViewModel
     @Environment(\.palette) private var palette
 
-    init(api: any WayTogetherAPI, mapId: String) {
+    init(api: any WayfinderAPI, mapId: String) {
         self.mapId = mapId
         _model = State(initialValue: PlanViewModel(api: api))
     }

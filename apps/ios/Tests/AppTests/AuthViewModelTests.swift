@@ -1,7 +1,7 @@
 // XCTest suite for AuthViewModel and SessionModel: input rules, sign-in and sign-up calls, and failure states.
 import XCTest
-@testable import WayTogether
-@testable import WayTogetherCore
+@testable import Wayfinder
+@testable import WayfinderCore
 
 @MainActor
 final class AuthViewModelTests: XCTestCase {
@@ -64,7 +64,7 @@ final class AuthViewModelTests: XCTestCase {
 
     func testFailedSignInKeepsSignedOutAndReportsError() async {
         let api = FakeAPI()
-        api.signInResult = .failure(WayTogetherError.api(status: 401, code: "INVALID_CREDENTIALS"))
+        api.signInResult = .failure(WayfinderError.api(status: 401, code: "INVALID_CREDENTIALS"))
         let session = SessionModel(api: api)
         let model = AuthViewModel(api: api, session: session)
         model.email = "ana@example.com"

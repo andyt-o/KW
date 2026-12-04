@@ -1,7 +1,7 @@
 // View model for sign-in and sign-up; validates input against the contract limits and reports results through Loadable.
 import Foundation
 import Observation
-import WayTogetherCore
+import WayfinderCore
 
 @MainActor
 @Observable
@@ -19,10 +19,10 @@ final class AuthViewModel {
     var username = ""
     private(set) var submission: Loadable<Me> = .idle
 
-    private let api: any WayTogetherAPI
+    private let api: any WayfinderAPI
     private let session: SessionModel
 
-    init(api: any WayTogetherAPI, session: SessionModel) {
+    init(api: any WayfinderAPI, session: SessionModel) {
         self.api = api
         self.session = session
     }

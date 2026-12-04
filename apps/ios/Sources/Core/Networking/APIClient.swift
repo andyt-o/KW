@@ -1,7 +1,7 @@
-// URLSession client for the WayTogether HTTP contract; feature view models depend on WayTogetherAPI, not this type.
+// URLSession client for the Wayfinder HTTP contract; feature view models depend on WayfinderAPI, not this type.
 import Foundation
 
-public protocol WayTogetherAPI: Sendable {
+public protocol WayfinderAPI: Sendable {
     func signUp(_ request: SignUpRequest) async throws -> Me
     func signIn(_ request: SignInRequest) async throws -> Me
     func signOut() async throws
@@ -13,8 +13,8 @@ public protocol WayTogetherAPI: Sendable {
     func listMapStyles() async throws -> [MapStyle]
 }
 
-public struct APIClient: WayTogetherAPI {
-    public static let clientHeader = "X-WayTogether-Client"
+public struct APIClient: WayfinderAPI {
+    public static let clientHeader = "X-Wayfinder-Client"
     public static let clientValue = "ios"
 
     private let baseURL: URL
@@ -78,14 +78,14 @@ public struct APIClient: WayTogetherAPI {
         do {
             (data, response) = try await session.data(for: request)
         } catch {
-            throw WayTogetherError.transport
+            throw WayfinderError.transport
         }
         guard let http = response as? HTTPURLResponse else {
-            throw WayTogetherError.invalidResponse
+            throw WayfinderError.invalidResponse
         }
         guard (200..<300).contains(http.statusCode) else {
             let code = (try? JSONDecoder().decode(ErrorEnvelope.self, from: data))?.error.code ?? "UNKNOWN"
-            throw WayTogetherError.api(status: http.statusCode, code: code)
+            throw WayfinderError.api(status: http.statusCode, code: code)
         }
         if data.isEmpty, let empty = EmptyResponse() as? Response {
             return empty
@@ -93,7 +93,7 @@ public struct APIClient: WayTogetherAPI {
         do {
             return try Self.makeDecoder().decode(Response.self, from: data)
         } catch {
-            throw WayTogetherError.decoding
+            throw WayfinderError.decoding
         }
     }
 
@@ -104,13 +104,13 @@ public struct APIClient: WayTogetherAPI {
         body: (any Encodable & Sendable)?
     ) throws -> URLRequest {
         guard var components = URLComponents(url: baseURL.appending(path: path), resolvingAgainstBaseURL: false) else {
-            throw WayTogetherError.configuration
+            throw WayfinderError.configuration
         }
         if !query.isEmpty {
             components.queryItems = query
         }
         guard let url = components.url else {
-            throw WayTogetherError.configuration
+            throw WayfinderError.configuration
         }
         var request = URLRequest(url: url)
         request.httpMethod = method

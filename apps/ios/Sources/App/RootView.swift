@@ -1,13 +1,13 @@
 // Root layout: signed-out users see AuthView; signed-in users see NavigationSplitView, which shows a stack on iPhone and split columns on iPad.
 import SwiftUI
-import WayTogetherCore
+import WayfinderCore
 
 struct RootView: View {
-    private let api: any WayTogetherAPI
+    private let api: any WayfinderAPI
     @State private var session: SessionModel
     @State private var selectedMapId: String?
 
-    init(api: any WayTogetherAPI) {
+    init(api: any WayfinderAPI) {
         self.api = api
         _session = State(initialValue: SessionModel(api: api))
     }

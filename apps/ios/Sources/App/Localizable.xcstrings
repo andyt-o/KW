@@ -1,7 +1,7 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "app.name" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "WayTogether" } } } },
+    "app.name" : { "extractionState" : "manual", "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Wayfinder" } } } },
     "auth.email" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Email" } } } },
     "auth.mode" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Account action" } } } },
     "auth.password" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Password" } } } },

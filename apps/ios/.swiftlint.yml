@@ -3,7 +3,7 @@ included:
   - Sources
   - Tests
 excluded:
-  - WayTogether.xcodeproj
+  - Wayfinder.xcodeproj
 disabled_rules:
   - trailing_whitespace
 opt_in_rules:

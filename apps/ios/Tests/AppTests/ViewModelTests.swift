@@ -1,7 +1,7 @@
 // XCTest suite for the plan, maps, and map canvas view models: sectioning, marker mapping, and load states.
 import XCTest
-@testable import WayTogether
-@testable import WayTogetherCore
+@testable import Wayfinder
+@testable import WayfinderCore
 
 @MainActor
 final class ViewModelTests: XCTestCase {
@@ -74,7 +74,7 @@ final class ViewModelTests: XCTestCase {
 
     func testMapsListReportsFailure() async {
         let api = FakeAPI()
-        api.maps = .failure(WayTogetherError.transport)
+        api.maps = .failure(WayfinderError.transport)
         let model = MapsViewModel(api: api)
 
         await model.loadMaps()
@@ -84,7 +84,7 @@ final class ViewModelTests: XCTestCase {
 }
 
 private extension Loadable {
-    var failureError: WayTogetherError? {
+    var failureError: WayfinderError? {
         if case .failed(let error) = self { return error }
         return nil
     }

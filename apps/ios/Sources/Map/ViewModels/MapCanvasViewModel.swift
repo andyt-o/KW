@@ -1,7 +1,7 @@
 // View model for the map canvas: loads the backend map style and one marker per stop that has a place.
 import Foundation
 import Observation
-import WayTogetherCore
+import WayfinderCore
 
 struct StopMarker: Identifiable, Equatable, Sendable {
     let id: String
@@ -32,9 +32,9 @@ struct MapCanvasContent: Equatable, Sendable {
 final class MapCanvasViewModel {
     private(set) var state: Loadable<MapCanvasContent> = .idle
 
-    private let api: any WayTogetherAPI
+    private let api: any WayfinderAPI
 
-    init(api: any WayTogetherAPI) {
+    init(api: any WayfinderAPI) {
         self.api = api
     }
 
@@ -43,7 +43,7 @@ final class MapCanvasViewModel {
         let api = self.api
         state = await loadState {
             guard let style = try await api.listMapStyles().first else {
-                throw WayTogetherError.invalidResponse
+                throw WayfinderError.invalidResponse
             }
             let stops = try await api.listStops(mapId: mapId, cursor: nil).items
             return MapCanvasContent(styleURL: style.styleUrl, markers: StopMarker.markers(from: stops))
