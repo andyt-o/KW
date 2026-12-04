@@ -1,8 +1,8 @@
 {
-  "name": "waytogether",
+  "name": "wayfinder",
   "version": "0.1.0",
   "private": true,
-  "description": "WayTogether group trip planner.",
+  "description": "Wayfinder group trip planner.",
   "engines": {
     "node": ">=22",
     "pnpm": ">=10"

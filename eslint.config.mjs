@@ -1,4 +1,4 @@
-// Root ESLint 9 flat configuration for WayTogether workspaces.
+// Root ESLint 9 flat configuration for Wayfinder workspaces.
 export default [
   {
     ignores: ["**/node_modules/**", "**/dist/**", "**/.svelte-kit/**"],

@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------
-# WayTogether monorepo .gitignore
+# Wayfinder monorepo .gitignore
 # Covers: Swift/iOS, Kotlin/Android, TypeScript/web, Python,
 # PostgreSQL, Kiro, editors, OS files, and secrets.
 # ---------------------------------------------------------------
@@ -24,7 +24,7 @@ secrets/
 # ----- Swift / iOS / macOS -----
 .build/
 .swiftpm/
-apps/ios/WayTogether.xcodeproj/
+apps/ios/Wayfinder.xcodeproj/
 apps/ios/build/
 DerivedData/
 *.xcuserstate
