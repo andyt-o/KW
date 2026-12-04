@@ -58,11 +58,23 @@ public struct SignUpRequest: Codable, Sendable {
     public let password: String
     public let username: String
     public let acceptedTermsVersion: String
+
+    public init(email: String, password: String, username: String, acceptedTermsVersion: String) {
+        self.email = email
+        self.password = password
+        self.username = username
+        self.acceptedTermsVersion = acceptedTermsVersion
+    }
 }
 
 public struct SignInRequest: Codable, Sendable {
     public let email: String
     public let password: String
+
+    public init(email: String, password: String) {
+        self.email = email
+        self.password = password
+    }
 }
 
 public struct EmptyResponse: Decodable, Sendable {}

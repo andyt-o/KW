@@ -58,7 +58,7 @@ final class AuthViewModel {
         }
         if case .loaded(let account) = submission {
             session.didSignIn(account)
-            password = ""
+            self.password = ""
         }
     }
 }
