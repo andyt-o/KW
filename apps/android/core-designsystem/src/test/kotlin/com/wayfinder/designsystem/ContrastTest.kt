@@ -12,16 +12,17 @@ class ContrastTest {
         ThemeId.entries.forEach { theme ->
             listOf(false, true).forEach { dark ->
                 val palette = Palettes.of(theme, dark)
-                val pairs = listOf(
-                    "ink on paper" to (palette.ink to palette.paper),
-                    "ink on surface" to (palette.ink to palette.surface),
-                    "inkMuted on paper" to (palette.inkMuted to palette.paper),
-                    "inkMuted on surface" to (palette.inkMuted to palette.surface),
-                    "primaryInk on primary" to (palette.primaryInk to palette.primary),
-                    "secondaryInk on secondary" to (palette.secondaryInk to palette.secondary),
-                    "danger on surface" to (palette.danger to palette.surface),
-                    "promo on surface" to (palette.promo to palette.surface),
-                )
+                val pairs =
+                    listOf(
+                        "ink on paper" to (palette.ink to palette.paper),
+                        "ink on surface" to (palette.ink to palette.surface),
+                        "inkMuted on paper" to (palette.inkMuted to palette.paper),
+                        "inkMuted on surface" to (palette.inkMuted to palette.surface),
+                        "primaryInk on primary" to (palette.primaryInk to palette.primary),
+                        "secondaryInk on secondary" to (palette.secondaryInk to palette.secondary),
+                        "danger on surface" to (palette.danger to palette.surface),
+                        "promo on surface" to (palette.promo to palette.surface),
+                    )
                 pairs.forEach { (label, colors) ->
                     val ratio = contrast(colors.first, colors.second)
                     assertTrue(ratio >= MIN_TEXT_CONTRAST, "$theme dark=$dark $label is $ratio:1")
@@ -30,7 +31,10 @@ class ContrastTest {
         }
     }
 
-    private fun contrast(first: Color, second: Color): Double {
+    private fun contrast(
+        first: Color,
+        second: Color,
+    ): Double {
         val a = first.luminance().toDouble()
         val b = second.luminance().toDouble()
         return (maxOf(a, b) + LUMINANCE_OFFSET) / (minOf(a, b) + LUMINANCE_OFFSET)

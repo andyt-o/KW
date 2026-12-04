@@ -93,7 +93,10 @@ private fun NavHostController.navigateToTab(route: String) {
 }
 
 @Composable
-private fun AppNavHost(navController: NavHostController, modifier: Modifier) {
+private fun AppNavHost(
+    navController: NavHostController,
+    modifier: Modifier,
+) {
     NavHost(
         navController = navController,
         startDestination = ROUTE_AUTH,
