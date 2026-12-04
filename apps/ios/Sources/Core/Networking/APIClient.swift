@@ -2,10 +2,10 @@
 import Foundation
 
 public protocol WayfinderAPI: Sendable {
-    func signUp(_ request: SignUpRequest) async throws -> Me
-    func signIn(_ request: SignInRequest) async throws -> Me
+    func signUp(_ request: SignUpRequest) async throws -> CurrentUser
+    func signIn(_ request: SignInRequest) async throws -> CurrentUser
     func signOut() async throws
-    func currentUser() async throws -> Me
+    func currentUser() async throws -> CurrentUser
     func currentTerms() async throws -> CurrentTerms
     func listMaps(cursor: String?) async throws -> Page<MapSummary>
     func map(id: String) async throws -> MapSummary
@@ -25,11 +25,11 @@ public struct APIClient: WayfinderAPI {
         self.session = session
     }
 
-    public func signUp(_ request: SignUpRequest) async throws -> Me {
+    public func signUp(_ request: SignUpRequest) async throws -> CurrentUser {
         try await send(method: "POST", path: "/accounts", body: request)
     }
 
-    public func signIn(_ request: SignInRequest) async throws -> Me {
+    public func signIn(_ request: SignInRequest) async throws -> CurrentUser {
         try await send(method: "POST", path: "/sessions", body: request)
     }
 
@@ -37,7 +37,7 @@ public struct APIClient: WayfinderAPI {
         let _: EmptyResponse = try await send(method: "DELETE", path: "/sessions/current")
     }
 
-    public func currentUser() async throws -> Me {
+    public func currentUser() async throws -> CurrentUser {
         try await send(method: "GET", path: "/me")
     }
 

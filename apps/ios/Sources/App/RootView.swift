@@ -16,7 +16,7 @@ struct RootView: View {
         Group {
             if session.isRestoring {
                 ProgressView()
-            } else if session.me == nil {
+            } else if session.currentUser == nil {
                 AuthView(api: api, session: session)
             } else {
                 signedInLayout

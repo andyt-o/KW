@@ -17,7 +17,7 @@ final class AuthViewModel {
     var email = ""
     var password = ""
     var username = ""
-    private(set) var submission: Loadable<Me> = .idle
+    private(set) var submission: Loadable<CurrentUser> = .idle
 
     private let api: any WayfinderAPI
     private let session: SessionModel

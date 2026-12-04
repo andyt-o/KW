@@ -5,7 +5,7 @@ import XCTest
 
 @MainActor
 final class AuthViewModelTests: XCTestCase {
-    private let account = Me(id: "u1", label: "Ana", isGuest: false, email: "ana@example.com")
+    private let account = CurrentUser(id: "u1", label: "Ana", isGuest: false, email: "ana@example.com")
 
     func testSignInButtonNeedsEmailAndValidPassword() {
         let api = FakeAPI()
@@ -43,7 +43,7 @@ final class AuthViewModelTests: XCTestCase {
         await model.submit()
 
         XCTAssertEqual(model.submission, .loaded(account))
-        XCTAssertEqual(session.me, account)
+        XCTAssertEqual(session.currentUser, account)
         XCTAssertEqual(model.password, "")
     }
 
@@ -73,7 +73,7 @@ final class AuthViewModelTests: XCTestCase {
         await model.submit()
 
         XCTAssertEqual(model.submission, .failed(.api(status: 401, code: "INVALID_CREDENTIALS")))
-        XCTAssertNil(session.me)
+        XCTAssertNil(session.currentUser)
     }
 
     func testSubmitIsIgnoredWhenFormIsIncomplete() async {
@@ -85,6 +85,6 @@ final class AuthViewModelTests: XCTestCase {
         await model.submit()
 
         XCTAssertEqual(model.submission, .idle)
-        XCTAssertNil(session.me)
+        XCTAssertNil(session.currentUser)
     }
 }

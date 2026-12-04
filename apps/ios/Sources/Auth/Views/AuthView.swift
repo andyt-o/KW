@@ -43,7 +43,9 @@ struct AuthView: View {
                         Text(LocalizedStringKey(error.messageKey))
                             .foregroundStyle(palette.danger)
                     }
-                    Button(action: { Task { await model.submit() } }) {
+                    Button {
+                        Task { await model.submit() }
+                    } label: {
                         Text(actionKey)
                             .frame(maxWidth: .infinity)
                     }

@@ -3,26 +3,26 @@ import Foundation
 import WayfinderCore
 
 final class FakeAPI: WayfinderAPI, @unchecked Sendable {
-    var signInResult: Result<Me, Error> = .failure(WayfinderError.transport)
-    var signUpResult: Result<Me, Error> = .failure(WayfinderError.transport)
+    var signInResult: Result<CurrentUser, Error> = .failure(WayfinderError.transport)
+    var signUpResult: Result<CurrentUser, Error> = .failure(WayfinderError.transport)
     var terms = CurrentTerms(version: "2026-01", url: URL(string: "https://wayfinder.example/terms")!, publishedAt: Date(timeIntervalSince1970: 0))
     var maps: Result<Page<MapSummary>, Error> = .success(Page(items: [], nextCursor: nil))
     var stops: Result<Page<Stop>, Error> = .success(Page(items: [], nextCursor: nil))
     var styles: Result<[MapStyle], Error> = .success([])
     private(set) var lastSignUp: SignUpRequest?
 
-    func signUp(_ request: SignUpRequest) async throws -> Me {
+    func signUp(_ request: SignUpRequest) async throws -> CurrentUser {
         lastSignUp = request
         return try signUpResult.get()
     }
 
-    func signIn(_ request: SignInRequest) async throws -> Me {
+    func signIn(_ request: SignInRequest) async throws -> CurrentUser {
         try signInResult.get()
     }
 
     func signOut() async throws {}
 
-    func currentUser() async throws -> Me {
+    func currentUser() async throws -> CurrentUser {
         throw WayfinderError.api(status: 401, code: "UNAUTHENTICATED")
     }
 

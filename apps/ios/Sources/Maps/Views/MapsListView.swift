@@ -20,7 +20,9 @@ struct MapsListView: View {
             .navigationTitle(Text("maps.title"))
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .destructive, action: { Task { await session.signOut() } }) {
+                    Button(role: .destructive) {
+                        Task { await session.signOut() }
+                    } label: {
                         Text("auth.sign_out")
                     }
                     .accessibilityLabel(Text("auth.sign_out"))

@@ -23,7 +23,7 @@ final class ViewModelTests: XCTestCase {
         let stops = [
             stop(id: "b", label: "Late", place: nil, scheduledAt: late),
             stop(id: "x", label: "Someday", place: nil, scheduledAt: nil),
-            stop(id: "a", label: "Early", place: nil, scheduledAt: early),
+            stop(id: "a", label: "Early", place: nil, scheduledAt: early)
         ]
 
         let sections = PlanSections(stops: stops)
@@ -36,7 +36,7 @@ final class ViewModelTests: XCTestCase {
         let stops = [
             stop(id: "s1", label: "Dinner spot", place: lisbon, scheduledAt: nil),
             stop(id: "s2", label: "Floating note", place: nil, scheduledAt: nil),
-            stop(id: "s3", label: nil, place: lisbon, scheduledAt: nil),
+            stop(id: "s3", label: nil, place: lisbon, scheduledAt: nil)
         ]
 
         let markers = StopMarker.markers(from: stops)

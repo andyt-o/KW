@@ -1,7 +1,7 @@
 // Codable payloads mirroring packages/contracts/schemas for the iOS screens; fields not used on iOS yet are left out.
 import Foundation
 
-public struct Me: Codable, Equatable, Sendable {
+public struct CurrentUser: Codable, Equatable, Sendable {
     public let id: String
     public let label: String
     public let isGuest: Bool

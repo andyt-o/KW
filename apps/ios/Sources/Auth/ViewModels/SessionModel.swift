@@ -6,7 +6,7 @@ import WayfinderCore
 @MainActor
 @Observable
 final class SessionModel {
-    private(set) var me: Me?
+    private(set) var currentUser: CurrentUser?
     private(set) var isRestoring = true
     private(set) var signOutError: WayfinderError?
 
@@ -18,18 +18,18 @@ final class SessionModel {
 
     func restore() async {
         guard isRestoring else { return }
-        me = try? await api.currentUser()
+        currentUser = try? await api.currentUser()
         isRestoring = false
     }
 
-    func didSignIn(_ account: Me) {
-        me = account
+    func didSignIn(_ account: CurrentUser) {
+        currentUser = account
     }
 
     func signOut() async {
         do {
             try await api.signOut()
-            me = nil
+            currentUser = nil
             signOutError = nil
         } catch let error as WayfinderError {
             signOutError = error

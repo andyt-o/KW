@@ -2,7 +2,7 @@
 import XCTest
 @testable import WayfinderCore
 
-final class StubProtocol: URLProtocol {
+class StubProtocol: URLProtocol {
     nonisolated(unsafe) static var handler: ((URLRequest) throws -> (Int, Data))?
     nonisolated(unsafe) static var lastRequest: URLRequest?
 
@@ -52,9 +52,9 @@ final class APIClientTests: XCTestCase {
             (200, Data(#"{"id":"u1","label":"Ana","isGuest":false,"email":"a@b.co"}"#.utf8))
         }
 
-        let me = try await client.signIn(SignInRequest(email: "a@b.co", password: "correct-horse"))
+        let account = try await client.signIn(SignInRequest(email: "a@b.co", password: "correct-horse"))
 
-        XCTAssertEqual(me.id, "u1")
+        XCTAssertEqual(account.id, "u1")
         XCTAssertEqual(StubProtocol.lastRequest?.httpMethod, "POST")
         XCTAssertEqual(StubProtocol.lastRequest?.url?.path, "/v1/sessions")
         XCTAssertEqual(StubProtocol.lastRequest?.value(forHTTPHeaderField: "X-Wayfinder-Client"), "ios")
